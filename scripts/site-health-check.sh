@@ -33,13 +33,56 @@ check_code() { # url  expected_final_code  label
   fi
 }
 
+page_error() {
+  python3 -c '
+import re
+import sys
+from html.parser import HTMLParser
+
+class Page(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.ignored = []
+        self.text = []
+        self.next_error = False
+
+    def handle_starttag(self, tag, attrs):
+        if not self.ignored and ("id", "__next_error__") in attrs:
+            self.next_error = True
+        if tag in {"script", "style", "template"}:
+            self.ignored.append(tag)
+
+    def handle_endtag(self, tag):
+        if self.ignored and self.ignored[-1] == tag:
+            self.ignored.pop()
+
+    def handle_data(self, data):
+        if not self.ignored:
+            self.text.append(data)
+
+page = Page()
+page.feed(sys.stdin.read())
+if page.next_error:
+    print("__next_error__")
+else:
+    text = " ".join(" ".join(page.text).split())
+    match = re.search(
+        r"Application error|Internal Server Error|something went wrong|This page could not be found",
+        text, re.I,
+    )
+    if match:
+        print(match.group())
+'
+}
+
 check_content() { # url  min_bytes  label
   local url="$1" min="$2" label="$3"
   local body len err
   body=$(curl -s --max-time 25 -H "Cache-Control: no-cache" "$(bust "$url")")
   len=${#body}
-  err=$(printf '%s' "$body" | grep -oiE "Application error|Internal Server Error|something went wrong|__next_error__|This page could not be found" | head -1)
-  if [ -n "$err" ]; then
+  if ! err=$(printf '%s' "$body" | page_error); then
+    echo "FAIL [$label] ${url} -> icerik denetimi calismadi"; fails=$((fails+1))
+  elif [ -n "$err" ]; then
     echo "FAIL [$label] ${url} -> icerik hatasi: ${err}"; fails=$((fails+1))
   elif [ "$len" -lt "$min" ]; then
     echo "FAIL [$label] ${url} -> icerik cok kisa (${len}B < ${min}B)"; fails=$((fails+1))
