@@ -4,7 +4,20 @@
 >
 > Her tamamlanan işaretlenir ve gerekiyorsa tarih/kısa sonuç eklenir. Sonraki oturumlarda bu dosya kaldığı yerden devam ettirilir.
 
-## Faz 0 — Teknik Bağlantı
+## 6 Aralık 2026 — Telegram’ı Yeniden Devreye Alma
+
+- [x] Telegram Bot API üzerinden bot kimliği ve mevcut gruptaki metin/fotoğraf izinleri kontrol edildi. Grup üç üyeli.
+- [x] GoldMoodAstro’nun Tanitio sosyal kapsamına Telegram eklendi. İçerik hedefi doğrulandı, operasyon ve yayın durumu bildirimleri kapatıldı.
+- [x] Swiss Ephemeris ve canlı tarot kartı kataloğundan 7–13 Aralık haftası için içerik paketi üretildi.
+- [x] İlk yeniay kapağı ImageGen ile hazırlandı. Canlı görselin dosya özeti yerel kaynakla eşleşiyor.
+- [x] Canlı motor 7–13 Aralık için 3108–3112 numaralı beş zamanlamasız taslak kaydetti. Tekrar çalıştırıldığında beş mevcut kayıt döndü.
+- [x] 3110 numaralı yeniay taslağına ImageGen kapağı eklendi. Canlı kayıttaki görsel bağlantısı ve PNG yanıtı doğrulandı.
+- [x] Tanitio panelinde haftalık üretim ve ikinci deneme akışı 1440 ve 390 pikselde test verisiyle doğrulandı.
+- [x] Canlı ayarlarla metin ve fotoğraf gönderim istekleri doğrulandı. Testte Telegram gönderimi simüle edildi.
+- [x] Büyüme Günlüğü / Hikâye kaydı 785 okundu.
+- [ ] Düzenleyen kişi ilk paylaşımı onayladığında Telegram içindeki teslimatı doğrula.
+
+## Faz 0 — Teknik Bağlantı (Ağustos 2026 Kurulum Kaydı)
 
 - [x] GoldMoodAstro public grubu oluşturuldu. (2026-08-04)
 - [x] `@GoldMoodAstroIcerikBot` oluşturuldu ve gruba eklendi. (2026-08-04)
@@ -85,7 +98,7 @@
 
 ## Faz 7 — Haftalık Ölçüm
 
-- [ ] Toplam üye sayısını kaydet.
+- [x] İlk ölçümü kaydet. 6 Aralık 2026 Telegram Bot API üye sayısı 3.
 - [ ] Haftalık net büyümeyi kaydet.
 - [ ] Davet bağlantısı bazında katılımları karşılaştır.
 - [ ] Gönderi başına 24 saatlik görüntülenmeyi ölç.

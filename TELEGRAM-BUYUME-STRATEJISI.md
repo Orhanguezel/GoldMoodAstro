@@ -3,14 +3,23 @@
 **Başlangıç tarihi:** 4 Ağustos 2026  
 **Amaç:** Instagram ve Facebook kitlesini GoldMoodAstro Telegram topluluğuna taşıyarak doğrudan erişilebilen, etkileşimli ve sürdürülebilir bir kitle oluşturmak.
 
-## Mevcut Durum
+## 6 Aralık 2026 Durumu
 
-- GoldMoodAstro Telegram grubu oluşturuldu.
-- `@GoldMoodAstroIcerikBot` içerik botu gruba bağlandı.
-- Sosyal medya tenant ayarlarında Telegram hedefi tanımlandı; bot token'ı şifreli saklanıyor.
-- Geçmiş 35 Instagram ana gönderisi/Reels Telegram'a aktarıldı.
-- Yeni Facebook + Instagram ana gönderileri Telegram'a otomatik çoğaltılıyor.
-- Story içerikleri ve sağlık/deploy uyarıları public gruba gönderilmiyor.
+- Telegram doğrulamasında GoldmoodAstro üç üyeli bir grup olarak döndü. `@GoldMoodAstroIcerikBot` grupta metin ve fotoğraf gönderebiliyor. Grubun herkese açık kullanıcı adı henüz yok.
+- Tanitio’da GoldMoodAstro’nun içerik hedefi ayrı Telegram grup ayarında kayıtlı. Operasyon, sağlık ve yayın durumu bildirimleri grup akışının dışında tutuluyor.
+- 35 gönderilik arşiv aktarımı ve Meta çoğaltması Ağustos 2026’daki kurulum kayıtlarıdır. Aralık denetiminin başlangıcında Tanitio’da Telegram gönderisi yoktu. 7–13 Aralık için ilk Telegram paketi beş zamanlamasız taslak olarak kaydedildi. Meta çoğaltması ve otomatik yayın ilk paket kapsamında açılmadı.
+
+## Haftalık İçerik Üretimi
+
+1. [Tanitio Telegram Taslakları](https://tanitio.com/social/telegram?tenantKey=goldmoodastro&tab=drafts) sayfasında GoldMoodAstro projesini aç.
+2. Pazartesi tarihini seçip **Haftalık taslak oluştur** düğmesini kullan. Aynı haftayı yeniden seçmek mevcut taslakları korur.
+3. Pazartesi açılışını, tarot seçimini, cuma soru kutusunu ve pazar özetini düzenle. Hafta yeniay veya dolunay içeriyorsa motor o güne de taslak ekler.
+4. Görseli gönderi önizlemesinden ekle. Metinsiz, kare, mor ve altın bir görsel kullan. Görselle paylaşılacak metin, bağlantı ve etiketlerle birlikte 1024 karakteri aşmamalı.
+5. İçerik hazır olduğunda panelde gönderiyi zamanla veya yayınla. Haftalık üretim taslak kaydeder.
+
+Gökyüzü bilgileri Swiss Ephemeris’ten, kart adları ve anahtar kelimeleri GoldMoodAstro tarot kataloğundan alınır. Yayın sırasında metin GoldMoodAstro’nun içerik kontrolünden geçer. İçerik bağlantıları Telegram kaynaklı ziyaretleri takip eden UTM alanları içerir.
+
+Yerel önizleme için `bun run scripts/telegram-drafts.ts 2026-12-07` çalıştırılabilir. ImageGen ile hazırlanan ilk yeniay kapağı, mor nebula içinde altın ışıklı tek bir Ay diski olarak üretildi ve 3110 numaralı taslağa eklendi. [9 Aralık yeniay kapağı](https://goldmoodastro.com/uploads/telegram/2026-12-09-yay-yeniay.png)
 
 ## Konumlandırma
 
