@@ -2,7 +2,8 @@ import { createHash, randomBytes, randomUUID, timingSafeEqual } from "crypto";
 import { and, asc, desc, eq, like, or, sql } from "drizzle-orm";
 import { db as sharedDb } from "../../db/client";
 import { siteSettings } from "../siteSettings/schema";
-import { chat, type LlmProvider } from "../llm/provider";
+import { chat, getOpenAiApiKey, getOpenAiPrimaryModel } from "../llm/provider";
+import { checkContent } from "../_shared/contentModeration";
 import {
   chat_ai_knowledge,
   chat_ai_message_meta,
@@ -16,7 +17,13 @@ const SUPPORT_CONTEXT_ID = "00000000-0000-4000-8000-000000000001";
 const recentPosts = new Map<string, number[]>();
 
 type User = { id: string; role: "admin" | "buyer" | "vendor" } | null;
-type ProviderPreference = "auto" | "groq" | "openai" | "anthropic";
+type ChatProvider = "groq" | "openai" | "anthropic";
+
+function normalizeProvider(value: string): ChatProvider | null {
+  const name = value.trim().toLowerCase();
+  if (name === "grok") return "groq"; // Eski panel Groq için bu değeri gönderiyordu.
+  return name === "groq" || name === "openai" || name === "anthropic" ? name : null;
+}
 
 function hashToken(token: string) {
   return createHash("sha256").update(token).digest("hex");
@@ -40,9 +47,9 @@ function enforceRateLimit(key: string) {
   recentPosts.set(key, active);
 }
 
-function envProviderAvailable(provider: ProviderPreference) {
+function envProviderAvailable(provider: ChatProvider) {
   if (provider === "groq") return Boolean(process.env.GROQ_API_KEY?.trim());
-  if (provider === "openai") return Boolean(process.env.OPENAI_API_KEY?.trim());
+  if (provider === "openai") return Boolean(getOpenAiApiKey());
   if (provider === "anthropic") return Boolean(process.env.ANTHROPIC_API_KEY?.trim());
   return false;
 }
@@ -119,11 +126,13 @@ export function chatSupportService() {
     ]);
     if (String(cfg.chat_ai_enabled).toLowerCase() === "false") throw new Error("chat_ai_disabled");
 
-    const requested = String(row.session.ai_provider_preference || cfg.chat_ai_default_provider || "auto") as ProviderPreference;
-    const order = requested === "auto"
-      ? String(cfg.chat_ai_provider_order || "anthropic,groq,openai").split(",").map((x) => x.trim())
-      : [requested];
-    const providers = order.filter((x): x is ProviderPreference => ["groq", "openai", "anthropic"].includes(x));
+    const primaryModel = getOpenAiPrimaryModel();
+    const requested = normalizeProvider(row.session.ai_provider_preference || "") ??
+      normalizeProvider(cfg.chat_ai_default_provider || "");
+    const order = String(cfg.chat_ai_provider_order || (primaryModel ? "openai,groq,anthropic" : "anthropic,groq,openai"));
+    const providers = requested ? [requested] : Array.from(new Set(
+      order.split(",").map(normalizeProvider).filter((provider): provider is ChatProvider => provider !== null),
+    ));
 
     const [messages, knowledge] = await Promise.all([
       db.select().from(chat_messages).where(eq(chat_messages.thread_id, row.thread.id)).orderBy(desc(chat_messages.created_at)).limit(16),
@@ -135,13 +144,20 @@ export function chatSupportService() {
     const kb = knowledge.map((item: any) => `- ${item.title}: ${item.content}`).join("\n");
     const system = `${cfg.chat_ai_system_prompt || "GoldMoodAstro destek asistanısın."}\nYanıt dili: ${locale}.\nBilgi bankası:\n${kb || "Kayıt yok. Bilmediğin konularda canlı destek öner."}`;
 
+    const defaultModels = {
+      groq: "llama-3.3-70b-versatile",
+      openai: primaryModel ?? "gpt-4o-mini",
+      anthropic: "claude-haiku-4-5-20251001",
+    };
     let lastError: unknown;
     for (const provider of providers) {
       if (!envProviderAvailable(provider)) continue;
       try {
-        const model = cfg[`chat_ai_${provider}_model`] || (provider === "groq" ? "llama-3.3-70b-versatile" : provider === "openai" ? "gpt-4o-mini" : "claude-haiku-4-5-20251001");
-        const result = await chat({ provider: provider as LlmProvider, model, system, user: history, temperature: 0.25, maxTokens: 500, timeoutMs: 30_000 });
+        const model = cfg[`chat_ai_${provider}_model`]?.trim() || defaultModels[provider];
+        const result = await chat({ provider, model, system, user: history, temperature: 0.25, maxTokens: 500, timeoutMs: 30_000 });
         if (!result.content) throw new Error("empty_ai_response");
+        const moderationText = result.content.replace(/https:\/\/(?:www\.)?goldmoodastro\.com(?=\/|\s|[)\]]|$)[^\s)\]]*/gi, "");
+        if (!checkContent(moderationText, "reading").safe) throw new Error("ai_content_filtered");
         const message = await insertMessage(row.thread.id, AI_ASSISTANT_USER_ID, result.content);
         await db.insert(chat_ai_message_meta).values({
           id: randomUUID(), message_id: message.id, provider: result.provider, model: result.model,

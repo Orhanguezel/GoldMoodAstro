@@ -4,6 +4,7 @@ import * as React from 'react';
 import { Activity, Calculator, Coins, Loader2, ReceiptText, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { AiConnection } from '@/app/(main)/admin/_components/common/AiConnection';
 
 type Summary = {
   vatRate: number;
@@ -38,8 +39,14 @@ export function AiBillingTab() {
 
   React.useEffect(() => { void load(); }, [load]);
 
-  if (loading) return <div className="grid min-h-72 place-items-center"><Loader2 className="animate-spin text-gm-gold" /></div>;
-  if (!data) return <div className="rounded-2xl bg-red-500/10 p-5 text-sm text-red-400">{error}</div>;
+  if (loading || !data) return (
+    <div className="space-y-6">
+      <AiConnection />
+      {loading
+        ? <div className="grid min-h-72 place-items-center"><Loader2 className="animate-spin text-gm-gold" /></div>
+        : <div className="rounded-2xl bg-red-500/10 p-5 text-sm text-red-400">{error}</div>}
+    </div>
+  );
 
   const historicalTokens = data.historical.inputTokens + data.historical.outputTokens + data.historical.cacheWrite5mTokens + data.historical.cacheWrite1hTokens + data.historical.cacheReadTokens;
   const totalTokens = historicalTokens + data.tracked.inputTokens + data.tracked.outputTokens;
@@ -57,9 +64,11 @@ export function AiBillingTab() {
   const currentMonth = monthly[0];
   return <div className="space-y-6">
     <div className="flex flex-wrap items-start justify-between gap-4">
-      <div><h3 className="font-serif text-2xl text-gm-text">AI kullanım ve ücret raporu</h3><p className="mt-2 text-sm text-gm-muted">Aylık ve toplam token tüketimi · KDV %{Math.round(data.vatRate * 100)}</p></div>
+      <div><h3 className="font-serif text-2xl text-gm-text">AI kullanım ve ücret raporu</h3><p className="mt-2 text-sm text-gm-muted">Aylık token tüketimi ve tahmini kullanım ücreti · KDV %{Math.round(data.vatRate * 100)}</p></div>
       <Button variant="outline" onClick={() => void load()}><RefreshCw className="mr-2 size-4" />Yenile</Button>
     </div>
+
+    <AiConnection />
 
     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
       <Metric icon={Calculator} label="Toplam token" value={integer.format(totalTokens)} />
@@ -75,7 +84,7 @@ export function AiBillingTab() {
         <Row label="Net kullanım ücreti" value={usd.format(data.grandTotal.netCostUsd)} />
         <Row label={`KDV (%${Math.round(data.vatRate * 100)})`} value={usd.format(data.grandTotal.grossCostUsd - data.grandTotal.netCostUsd)} />
         <Row label="KDV dahil toplam kullanım ücreti" value={usd.format(data.grandTotal.grossCostUsd)} strong />
-        <Row label={`Mevcut kredi bakiyesi (${data.currentBalanceSnapshot.capturedAt})`} value={usd.format(data.currentBalanceSnapshot.amountUsd)} />
+        <Row label={`Geçmiş Anthropic bakiye kaydı (${data.currentBalanceSnapshot.capturedAt})`} value={usd.format(data.currentBalanceSnapshot.amountUsd)} />
       </CardContent>
     </Card>
 
@@ -85,7 +94,7 @@ export function AiBillingTab() {
     </Card>
 
     <Card className="border-gm-border-soft bg-gm-surface/30">
-      <CardHeader><CardTitle className="font-serif text-xl">Kredi satın alma geçmişi</CardTitle></CardHeader>
+      <CardHeader><CardTitle className="font-serif text-xl">Anthropic kredi satın alma geçmişi</CardTitle></CardHeader>
       <CardContent className="overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm"><thead className="text-xs uppercase tracking-wider text-gm-muted"><tr><th className="pb-3">Tarih</th><th className="pb-3">Kredi</th><th className="pb-3">Vergi dahil ödeme</th><th className="pb-3">Son kullanım</th></tr></thead><tbody>{data.purchases.map((row, index) => <tr key={`${row.date}-${index}`} className="border-t border-gm-border-soft"><td className="py-3">{row.date}</td><td>{usd.format(row.creditsUsd)}</td><td>{usd.format(row.paidGrossUsd)}</td><td>{row.expiresAt}</td></tr>)}</tbody></table></CardContent>
     </Card>
 

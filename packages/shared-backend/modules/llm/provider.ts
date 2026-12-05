@@ -21,7 +21,7 @@ export type ChatArgs = {
   timeoutMs?: number;
 };
 
-export type ChatUsage = { input: number; output: number };
+export type ChatUsage = { input: number; output: number; cachedInput?: number };
 
 export type ChatResult = {
   content: string;
@@ -35,6 +35,7 @@ export type LlmUsageEvent = {
   provider: LlmProvider;
   model: string;
   inputTokens: number;
+  cachedInputTokens?: number;
   outputTokens: number;
 };
 
@@ -142,6 +143,14 @@ async function chatAnthropic(args: ChatArgs): Promise<ChatResult> {
 }
 
 // ─── OpenAI-compatible (OpenAI / Azure / Groq) ────────────────
+export function getOpenAiApiKey(): string | undefined {
+  return process.env.LLM_OPENAI_API_KEY?.trim() || process.env.OPENAI_API_KEY?.trim() || undefined;
+}
+
+export function getOpenAiPrimaryModel(): string | undefined {
+  return getOpenAiApiKey() ? process.env.LLM_OPENAI_MODEL?.trim() || undefined : undefined;
+}
+
 type OpenAiCompatConfig = {
   baseUrl: string;
   apiKey: string;
@@ -155,28 +164,26 @@ function buildOpenAiCompatContent(args: ChatArgs) {
     ...args.images.map((img) => ({
       type: 'image_url',
       image_url: {
-        url: img.startsWith('http')
-          ? img
-          : `data:image/jpeg;base64,${img.replace(/^data:image\/\w+;base64,/, '')}`,
+        url: /^(https?:\/\/|data:image\/)/i.test(img) ? img : `data:image/jpeg;base64,${img}`,
       },
     })),
   ];
 }
 
 async function chatOpenAiCompatible(args: ChatArgs, config: OpenAiCompatConfig): Promise<ChatResult> {
-  const body: Record<string, any> = {
+  const isLuna = config.provider === 'openai' && args.model === 'gpt-6-luna';
+  const maxTokens = args.maxTokens ?? 800;
+  const body = {
     model: args.model,
-    temperature: args.temperature ?? 0.8,
-    max_tokens: args.maxTokens ?? 800,
+    ...(isLuna
+      ? { max_completion_tokens: maxTokens, reasoning_effort: 'none', service_tier: 'default', store: false }
+      : { max_tokens: maxTokens, temperature: args.temperature ?? 0.8 }),
+    ...(args.jsonMode ? { response_format: { type: 'json_object' } } : {}),
     messages: [
       { role: 'system', content: args.system },
       { role: 'user', content: buildOpenAiCompatContent(args) },
     ],
   };
-  if (args.jsonMode) {
-    body.response_format = { type: 'json_object' };
-  }
-
   const res = await fetch(`${config.baseUrl}/chat/completions`, {
     method: 'POST',
     headers: {
@@ -188,16 +195,26 @@ async function chatOpenAiCompatible(args: ChatArgs, config: OpenAiCompatConfig):
   });
 
   if (!res.ok) {
-    const txt = await res.text().catch(() => '');
-    throw new LlmError(`${config.provider}_${res.status}: ${txt.slice(0, 200)}`, res.status, config.provider);
+    const payload = (await res.json().catch(() => null)) as { error?: { code?: string } } | null;
+    const code = payload?.error?.code;
+    const detail = code && /^[a-z0-9_]{1,80}$/i.test(code) ? `: ${code}` : '';
+    throw new LlmError(`${config.provider}_${res.status}${detail}`, res.status, config.provider);
   }
 
   const data = (await res.json()) as {
-    choices?: Array<{ message?: { content?: string } }>;
+    choices?: Array<{ finish_reason?: string; message?: { content?: string } }>;
     model?: string;
-    usage?: { prompt_tokens?: number; completion_tokens?: number };
+    usage?: {
+      prompt_tokens?: number;
+      completion_tokens?: number;
+      prompt_tokens_details?: { cached_tokens?: number };
+    };
   };
-  const content = data.choices?.[0]?.message?.content?.trim() || '';
+  const choice = data.choices?.[0];
+  const content = choice?.message?.content?.trim() || '';
+  if (isLuna && (!content || (args.jsonMode && choice?.finish_reason !== 'stop'))) {
+    throw new LlmError('openai_incomplete_response', undefined, 'openai');
+  }
 
   return {
     content,
@@ -205,13 +222,14 @@ async function chatOpenAiCompatible(args: ChatArgs, config: OpenAiCompatConfig):
     provider: config.provider,
     usage: {
       input: data.usage?.prompt_tokens ?? 0,
+      cachedInput: data.usage?.prompt_tokens_details?.cached_tokens ?? 0,
       output: data.usage?.completion_tokens ?? 0,
     },
   };
 }
 
 async function chatOpenAI(args: ChatArgs): Promise<ChatResult> {
-  const apiKey = process.env.OPENAI_API_KEY;
+  const apiKey = getOpenAiApiKey();
   if (!apiKey) throw new LlmError('OPENAI_API_KEY missing', undefined, 'openai');
   return chatOpenAiCompatible(args, {
     baseUrl: process.env.OPENAI_API_BASE || 'https://api.openai.com/v1',
@@ -256,6 +274,7 @@ export async function chat(args: ChatArgs): Promise<ChatResult> {
         provider: result.provider,
         model: result.model,
         inputTokens: result.usage.input,
+        cachedInputTokens: result.usage.cachedInput,
         outputTokens: result.usage.output,
       });
     } catch (error) {

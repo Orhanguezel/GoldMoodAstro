@@ -1,3 +1,5 @@
+import { getOpenAiApiKey } from '../llm/provider';
+
 const EMBEDDING_DIMS = 128;
 
 function hashToken(token: string) {
@@ -24,7 +26,7 @@ export function deterministicEmbedding(text: string) {
 }
 
 export async function createEmbedding(text: string): Promise<{ embedding: number[]; model: string }> {
-  const apiKey = process.env.OPENAI_API_KEY;
+  const apiKey = getOpenAiApiKey();
   const model = process.env.OPENAI_EMBEDDING_MODEL || 'text-embedding-3-small';
   if (!apiKey) return { embedding: deterministicEmbedding(text), model: 'deterministic-local' };
 

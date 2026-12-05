@@ -8,6 +8,8 @@
 //   - review/repository.ts → review create auto-approval kararı
 //   - support/contact → spam/küfür filtresi (gelecek)
 
+import { getOpenAiApiKey } from '../llm/provider';
+
 // ── Türkçe + İngilizce yaygın küfür / zarar verici ifadeler ──
 // Liste eksiksiz değil, başlangıç seti. Genişletilebilir.
 const PROFANITY_PATTERNS: RegExp[] = [
@@ -135,7 +137,7 @@ function toFlagsFromOpenAICategories(categories?: Record<string, boolean>) {
 }
 
 async function openAIModeration(content: string): Promise<ModerationResult> {
-  const apiKey = String(process.env.OPENAI_API_KEY || '').trim();
+  const apiKey = getOpenAiApiKey();
   if (!apiKey) {
     return { safe: true, flags: [] };
   }

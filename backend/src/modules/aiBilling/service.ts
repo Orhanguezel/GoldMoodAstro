@@ -5,7 +5,8 @@ import { db } from '@/db/client';
 
 export const VAT_RATE = 0.19;
 
-const PRICE_PER_MILLION: Array<{ match: RegExp; input: number; output: number }> = [
+const PRICE_PER_MILLION: Array<{ match: RegExp; input: number; output: number; cachedInput?: number }> = [
+  { match: /^gpt-6-luna$/i, input: 0.1, output: 0.5, cachedInput: 0.01 },
   { match: /haiku-4-5/i, input: 1, output: 5 },
   { match: /sonnet-4(?:-|$)/i, input: 3, output: 15 },
   { match: /opus-4(?:-|$)/i, input: 5, output: 25 },
@@ -14,7 +15,7 @@ const PRICE_PER_MILLION: Array<{ match: RegExp; input: number; output: number }>
 ];
 
 function unitPrice(model: string) {
-  return PRICE_PER_MILLION.find((item) => item.match.test(model)) ?? { input: 0, output: 0 };
+  return PRICE_PER_MILLION.find((item) => item.match.test(model)) ?? { input: 0, output: 0, cachedInput: 0 };
 }
 
 export function calculateCost(event: LlmUsageEvent) {
@@ -22,11 +23,14 @@ export function calculateCost(event: LlmUsageEvent) {
 }
 
 export function calculateDetailedCost(event: {
-  model: string; inputTokens: number; outputTokens: number;
+  model: string; inputTokens: number; outputTokens: number; cachedInputTokens?: number;
   cacheWrite5mTokens: number; cacheWrite1hTokens: number; cacheReadTokens: number;
 }) {
   const price = unitPrice(event.model);
-  const net = (event.inputTokens * price.input + event.outputTokens * price.output
+  const cachedInputTokens = Math.max(0, Math.min(event.cachedInputTokens ?? 0, event.inputTokens));
+  const net = ((event.inputTokens - cachedInputTokens) * price.input
+    + cachedInputTokens * (price.cachedInput ?? price.input)
+    + event.outputTokens * price.output
     + event.cacheWrite5mTokens * price.input * 1.25
     + event.cacheWrite1hTokens * price.input * 2
     + event.cacheReadTokens * price.input * 0.1) / 1_000_000;

@@ -3,11 +3,14 @@
 // kategori + mevcut içerik context) ve locale'e göre yazar.
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { chat, type LlmProvider } from '../llm/provider';
+import { chat, getOpenAiApiKey, getOpenAiPrimaryModel, type LlmProvider } from '../llm/provider';
+import { findRiskyTopics } from '../_shared/contentModeration';
 
 function resolveAi(): { provider: LlmProvider; model: string } | null {
+  const primaryModel = getOpenAiPrimaryModel();
+  if (primaryModel) return { provider: 'openai', model: primaryModel };
   const groq = process.env.GROQ_API_KEY?.trim();
-  const openai = process.env.OPENAI_API_KEY?.trim();
+  const openai = getOpenAiApiKey();
   const anthropic = process.env.ANTHROPIC_API_KEY?.trim();
   if (groq) return { provider: 'groq', model: process.env.GROQ_MODEL?.trim() || 'llama-3.3-70b-versatile' };
   if (openai) return { provider: 'openai', model: process.env.OPENAI_MODEL?.trim() || 'gpt-4o-mini' };
@@ -104,6 +107,9 @@ export async function aiContentAssist(req: FastifyRequest, reply: FastifyReply) 
     }
     if (Object.keys(data).length === 0) {
       return reply.code(502).send({ error: { message: 'ai_empty_result' } });
+    }
+    if (Object.values(data).some((value) => findRiskyTopics(value).length > 0)) {
+      return reply.code(422).send({ error: { message: 'ai_content_filtered' } });
     }
     return reply.send({ data, model: res.model, provider: res.provider });
   } catch (err) {

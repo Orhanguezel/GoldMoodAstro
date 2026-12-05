@@ -15,6 +15,8 @@
 //   - 'voyage': VOYAGE_API_KEY (alternatif, henüz implement edilmedi)
 // =============================================================
 
+import { getOpenAiApiKey } from './provider';
+
 export type EmbeddingVector = number[];
 
 export type EmbeddingProvider = 'openai' | 'voyage';
@@ -45,7 +47,7 @@ function getProvider(): EmbeddingProvider {
 function getApiKey(provider: EmbeddingProvider): string {
   const overrideKey = process.env.EMBEDDING_API_KEY;
   if (overrideKey) return overrideKey;
-  if (provider === 'openai') return process.env.OPENAI_API_KEY || '';
+  if (provider === 'openai') return getOpenAiApiKey() || '';
   if (provider === 'voyage') return process.env.VOYAGE_API_KEY || '';
   return '';
 }
