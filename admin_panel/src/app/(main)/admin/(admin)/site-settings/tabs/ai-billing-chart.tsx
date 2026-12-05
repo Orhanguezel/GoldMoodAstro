@@ -20,10 +20,10 @@ export function AiBillingChart({ days, locale }: { days: AiUsageDay[]; locale: s
   const t = useAdminT('admin.aiUsage');
   const [measure, setMeasure] = useState<Measure>('requests');
   const config = {
-    requests: { label: t('requests'), color: 'var(--gm-gold)' },
-    inputTokens: { label: t('inputTokens'), color: 'var(--gm-gold)' },
+    requests: { label: t('requests'), color: 'var(--brand-gold)' },
+    inputTokens: { label: t('inputTokens'), color: 'var(--brand-gold)' },
     outputTokens: { label: t('outputTokens'), color: 'var(--chart-2)' },
-    netUsd: { label: t('netUsd'), color: 'var(--gm-gold)' },
+    netUsd: { label: t('netUsd'), color: 'var(--brand-gold)' },
   };
   const decimal = measure === 'netUsd';
   const compact = new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 });
