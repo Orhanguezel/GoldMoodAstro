@@ -18,6 +18,7 @@ import {
   ChevronRight
 } from 'lucide-react';
 
+import { Button } from '@/components/ui/button';
 import { useAdminT } from '@/app/(main)/admin/_components/common/useAdminT';
 import { usePreferencesStore } from '@/stores/preferences/preferences-provider';
 import { cn } from '@/lib/utils';
@@ -107,12 +108,12 @@ function ListPanel({
   );
 }
 
-export default function AdminSiteSettingsClient() {
+export default function AdminSiteSettingsClient({ openAiBilling = false }: { openAiBilling?: boolean }) {
   const t = useAdminT('admin.siteSettings');
   const localesQ = useGetAppLocalesAdminQuery();
   const defaultLocaleQ = useGetDefaultLocaleAdminQuery();
 
-  const [tab, setTab] = React.useState<SettingsTab>('design_tokens');
+  const [tab, setTab] = React.useState<SettingsTab>(openAiBilling ? 'ai_billing' : 'design_tokens');
   const [search, setSearch] = React.useState('');
   const [locale, setLocale] = React.useState<string>('tr');
 
@@ -151,7 +152,7 @@ export default function AdminSiteSettingsClient() {
     { value: 'general', label: t('tabs.general', null, 'Genel Ayarlar'), icon: Settings },
     { value: 'seo', label: t('tabs.seo', null, 'SEO & Meta'), icon: Globe },
     { value: 'api', label: t('tabs.api', null, 'API & Entegrasyon'), icon: Sliders },
-    { value: 'ai_billing', label: 'AI Kullanım & Maliyet', icon: BrainCircuit },
+    { value: 'ai_billing', label: t('tabs.ai_billing'), icon: BrainCircuit },
     { value: 'smtp', label: t('tabs.smtp', null, 'E-posta (SMTP)'), icon: Mail },
     { value: 'livekit', label: t('tabs.livekit', null, 'Görüntülü Altyapı'), icon: Activity },
     { value: 'custom_css', label: t('tabs.custom_css', null, 'Özel CSS'), icon: Code },
@@ -199,9 +200,9 @@ export default function AdminSiteSettingsClient() {
         </div>
       </div>
 
-      <div className="grid lg:grid-cols-[280px_1fr] gap-8 items-start">
+      <div className="grid lg:grid-cols-[280px_minmax(0,1fr)] gap-8 items-start">
         {/* Navigation Sidebar */}
-        <aside className="space-y-6">
+        <aside className={cn('space-y-6', tab === 'ai_billing' && 'hidden lg:block')}>
           <Card className="bg-gm-surface/20 border-gm-border-soft rounded-[32px] overflow-hidden p-6 backdrop-blur-sm shadow-xl">
             <nav className="space-y-2">
               {menuItems.map((item) => {
@@ -240,25 +241,27 @@ export default function AdminSiteSettingsClient() {
         </aside>
 
         {/* Content Area */}
-        <Card className="bg-gm-surface/20 border-gm-border-soft rounded-[40px] overflow-hidden min-h-[700px] relative backdrop-blur-sm shadow-xl">
+        <Card className="bg-gm-surface/20 border-gm-border-soft rounded-[40px] overflow-hidden min-w-0 min-h-[700px] relative backdrop-blur-sm shadow-xl">
           <div className="absolute top-0 right-0 p-16 opacity-[0.02] pointer-events-none">
             {React.createElement(menuItems.find(m => m.value === tab)?.icon || Settings, {
               className: "w-80 h-80"
             })}
           </div>
           
-          <CardHeader className="p-10 border-b border-gm-border-soft bg-gm-surface/40">
+          <CardHeader className={cn('border-b border-gm-border-soft bg-gm-surface/40', tab === 'ai_billing' ? 'p-4 sm:p-6' : 'p-10')}>
             <div className="flex items-center justify-between">
               <div>
                 <CardTitle className="font-serif text-3xl text-gm-text">
                   {menuItems.find(m => m.value === tab)?.label}
                 </CardTitle>
-                <CardDescription className="font-serif italic text-lg text-gm-muted opacity-70 mt-2">
-                  {t('management.contentSubtitle', null, 'Yapılandırma detaylarını güncelleyin.')}
-                </CardDescription>
+                {tab !== 'ai_billing' && (
+                  <CardDescription className="font-serif italic text-lg text-gm-muted opacity-70 mt-2">
+                    {t('management.contentSubtitle', null, 'Yapılandırma detaylarını güncelleyin.')}
+                  </CardDescription>
+                )}
               </div>
               <div className="flex items-center gap-2">
-                {isGlobalTab && (
+                {isGlobalTab && tab !== 'ai_billing' && (
                   <Badge className="bg-gm-gold text-gm-bg hover:bg-gm-gold px-4 py-1.5 text-[9px] font-bold uppercase tracking-[0.2em] shadow-lg shadow-gm-gold/20">
                     GLOBAL
                   </Badge>
@@ -270,9 +273,14 @@ export default function AdminSiteSettingsClient() {
                 )}
               </div>
             </div>
+            {tab === 'ai_billing' && (
+              <Button variant="link" className="h-auto justify-start p-0 lg:hidden" onClick={() => setTab('design_tokens')}>
+                {t('admin.aiUsage.settingsBack')}
+              </Button>
+            )}
           </CardHeader>
 
-          <CardContent className="p-10">
+          <CardContent className={tab === 'ai_billing' ? 'p-4 sm:p-6' : 'p-10'}>
             <div className="relative z-10 animate-in fade-in zoom-in-95 duration-500">
               {tab === 'design_tokens' && <DesignTokensTab />}
               {tab === 'mobile_i18n' && <MobileI18nTab />}

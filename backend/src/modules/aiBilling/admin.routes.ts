@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
-import { getAiBillingSummary } from './service';
+import { getAiBillingSummary, getAiUsage, getAiUsageArchive } from './service';
+import { USAGE_MONTH } from './usageCalendar';
 import { chat, getOpenAiPrimaryModel } from '@goldmood/shared-backend/modules/llm/provider';
 
 export async function registerAiBillingAdmin(app: FastifyInstance) {
@@ -23,6 +24,16 @@ export async function registerAiBillingAdmin(app: FastifyInstance) {
       return reply.code(502).send({ error: { message: 'ai_connection_test_failed' } });
     }
   });
+
+  app.get<{ Querystring: { month?: string } }>('/ai-billing/usage', {
+    schema: { querystring: { type: 'object', properties: { month: { type: 'string', pattern: USAGE_MONTH.source } } } },
+  }, async (request, reply) => {
+    const data = await getAiUsage(request.query.month);
+    if (!data) return reply.code(400).send({ error: { message: 'invalid_usage_month' } });
+    return { data };
+  });
+
+  app.get('/ai-billing/archive', async () => ({ data: await getAiUsageArchive() }));
 
   app.get('/ai-billing/summary', async (_request, reply) => {
     try {

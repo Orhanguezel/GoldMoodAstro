@@ -1,111 +1,253 @@
 'use client';
 
-import * as React from 'react';
-import { Activity, Calculator, Coins, Loader2, ReceiptText, RefreshCw } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useState } from 'react';
+import { Activity, CalendarDays, Coins, ExternalLink, RefreshCw } from 'lucide-react';
 import { AiConnection } from '@/app/(main)/admin/_components/common/AiConnection';
+import { useAdminT } from '@/app/(main)/admin/_components/common/useAdminT';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import {
+  useGetAiUsageAdminQuery, useGetAiUsageArchiveAdminQuery, type AiUsageTotals,
+} from '@/integrations/endpoints/admin/ai_billing_admin.endpoints';
+import { usePreferencesStore } from '@/stores/preferences/preferences-provider';
+import { AiBillingChart } from './ai-billing-chart';
 
-type Summary = {
-  vatRate: number;
-  trackingStartedAt: string;
-  historical: { inputTokens: number; outputTokens: number; cacheWrite5mTokens: number; cacheWrite1hTokens: number; cacheReadTokens: number; rowCount: number; firstDate: string; lastDate: string; netCostUsd: number; grossCostUsd: number; source: string };
-  tracked: { inputTokens: number; outputTokens: number; requestCount: number; netCostUsd: number; grossCostUsd: number };
-  grandTotal: { netCostUsd: number; grossCostUsd: number };
-  purchases: Array<{ date: string; creditsUsd: number; paidGrossUsd: number; expiresAt: string }>;
-  currentBalanceSnapshot: { amountUsd: number; capturedAt: string };
-  daily: Array<{ date: string; provider: string; model: string; input_tokens: string; output_tokens: string; net_cost_usd: string; gross_cost_usd: string; request_count: string }>;
-};
+const formatters = (locale: string) => ({
+  count: new Intl.NumberFormat(locale),
+  usd: new Intl.NumberFormat(locale, {
+    style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 8,
+  }),
+  date: new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }),
+  month: new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }),
+});
 
-const usd = new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 6 });
-const integer = new Intl.NumberFormat('tr-TR');
+function dayDate(value: string) {
+  return new Date(value + 'T00:00:00Z');
+}
+
+function estimated(value: AiUsageTotals, key: 'netUsd' | 'grossUsd', usd: Intl.NumberFormat) {
+  return value.requests > 0 && value.unpricedRequests === value.requests ? '—' : usd.format(value[key]);
+}
 
 export function AiBillingTab() {
-  const [data, setData] = React.useState<Summary | null>(null);
-  const [loading, setLoading] = React.useState(true);
-  const [error, setError] = React.useState('');
+  const t = useAdminT('admin.aiUsage');
+  const locale = usePreferencesStore((state) => state.adminLocale) || 'tr';
+  const [selectedMonth, setSelectedMonth] = useState<string>();
+  const query = useGetAiUsageAdminQuery(selectedMonth);
+  const report = query.currentData?.data;
+  const { count, usd, date, month } = formatters(locale);
+  const currentMonth = query.data?.data.currentMonth;
+  const visibleMonth = selectedMonth ?? currentMonth ?? '';
 
-  const load = React.useCallback(async () => {
-    setLoading(true); setError('');
-    try {
-      const token = localStorage.getItem('mh_access_token') || localStorage.getItem('access_token') || '';
-      const response = await fetch('/api/admin/ai-billing/summary', { credentials: 'include', headers: token ? { Authorization: `Bearer ${token}` } : {} });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result?.error?.message || 'AI maliyet bilgisi alınamadı');
-      setData(result.data);
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'AI maliyet bilgisi alınamadı'); }
-    finally { setLoading(false); }
-  }, []);
-
-  React.useEffect(() => { void load(); }, [load]);
-
-  if (loading || !data) return (
-    <div className="space-y-6">
+  if (!report && !query.data) return (
+    <div className="space-y-4">
       <AiConnection />
-      {loading
-        ? <div className="grid min-h-72 place-items-center"><Loader2 className="animate-spin text-gm-gold" /></div>
-        : <div className="rounded-2xl bg-red-500/10 p-5 text-sm text-red-400">{error}</div>}
+      <p role={query.isError ? 'alert' : 'status'} className="text-sm text-gm-muted">
+        {t(query.isError ? 'loadError' : 'loading')}
+      </p>
+      {query.isError && <Button variant="outline" onClick={() => void query.refetch()}>{t('refresh')}</Button>}
     </div>
   );
 
-  const historicalTokens = data.historical.inputTokens + data.historical.outputTokens + data.historical.cacheWrite5mTokens + data.historical.cacheWrite1hTokens + data.historical.cacheReadTokens;
-  const totalTokens = historicalTokens + data.tracked.inputTokens + data.tracked.outputTokens;
-  const monthly = Array.from(data.daily.reduce((months, row) => {
-    const month = String(row.date).slice(0, 7);
-    const current = months.get(month) ?? { month, inputTokens: 0, outputTokens: 0, netCostUsd: 0, grossCostUsd: 0 };
-    current.inputTokens += Number(row.input_tokens || 0);
-    current.outputTokens += Number(row.output_tokens || 0);
-    current.netCostUsd += Number(row.net_cost_usd || 0);
-    current.grossCostUsd += Number(row.gross_cost_usd || 0);
-    months.set(month, current);
-    return months;
-  }, new Map<string, { month: string; inputTokens: number; outputTokens: number; netCostUsd: number; grossCostUsd: number }>()).values())
-    .sort((a, b) => b.month.localeCompare(a.month));
-  const currentMonth = monthly[0];
-  return <div className="space-y-6">
-    <div className="flex flex-wrap items-start justify-between gap-4">
-      <div><h3 className="font-serif text-2xl text-gm-text">AI kullanım ve ücret raporu</h3><p className="mt-2 text-sm text-gm-muted">Aylık token tüketimi ve tahmini kullanım ücreti · KDV %{Math.round(data.vatRate * 100)}</p></div>
-      <Button variant="outline" onClick={() => void load()}><RefreshCw className="mr-2 size-4" />Yenile</Button>
+  const stats = report?.totals;
+  const today = report?.days.find((day) => day.date === report.today);
+  const timestamp = new Intl.DateTimeFormat(locale, {
+    dateStyle: 'medium', timeStyle: 'short', timeZone: report?.timeZone,
+  });
+
+  return (
+    <div className="min-w-0 space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h3 className="font-serif text-2xl text-gm-text">{t('overview')}</h3>
+          <p className="mt-1 text-sm text-gm-muted">{t('scope')}</p>
+        </div>
+        <div className="flex flex-wrap items-end gap-2">
+          <div className="space-y-1">
+            <label htmlFor="ai-usage-month" className="block text-xs font-medium text-gm-muted">{t('month')}</label>
+            <Input
+              id="ai-usage-month"
+              type="month"
+              max={currentMonth}
+              value={visibleMonth}
+              onChange={(event) => {
+                const value = event.target.value;
+                if (/^20\d{2}-(0[1-9]|1[0-2])$/.test(value) && (!currentMonth || value <= currentMonth)) {
+                  setSelectedMonth(value === currentMonth ? undefined : value);
+                }
+              }}
+              className="w-40"
+            />
+          </div>
+          <Button variant="outline" disabled={query.isFetching} onClick={() => void query.refetch()}>
+            <RefreshCw className="size-4" aria-hidden="true" />
+            {t('refresh')}
+          </Button>
+        </div>
+      </div>
+
+      {report && stats ? <>
+        <div className="grid gap-3 min-[520px]:grid-cols-2 2xl:grid-cols-4">
+          {today ? <>
+            <Metric icon={CalendarDays} label={t('todayRequests')} value={count.format(today.requests)} />
+            <Metric icon={Coins} label={t('todayCost')} value={estimated(today, 'netUsd', usd)} />
+          </> : <>
+            <Metric icon={CalendarDays} label={t('inputTokens')} value={count.format(stats.inputTokens)} />
+            <Metric icon={Activity} label={t('outputTokens')} value={count.format(stats.outputTokens)} />
+          </>}
+          <Metric icon={Activity} label={t(today ? 'currentRequests' : 'monthRequests')} value={count.format(stats.requests)}
+            detail={today ? t('tokenDetail', { input: count.format(stats.inputTokens), output: count.format(stats.outputTokens) }) : undefined} />
+          <Metric icon={Coins} label={t(today ? 'currentCost' : 'monthCost')} value={estimated(stats, 'netUsd', usd)}
+            detail={t('grossDetail', { value: estimated(stats, 'grossUsd', usd) })} />
+        </div>
+
+        <Card className="min-w-0 border-gm-border-soft bg-gm-surface/25">
+          <CardHeader>
+            <CardTitle className="font-serif text-xl">{t('chart')}</CardTitle>
+            <CardDescription>{month.format(dayDate(report.month + '-01'))} · {t('berlinTime')}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {stats.requests ? <AiBillingChart days={report.days} locale={locale} /> : <p className="text-sm text-gm-muted">{t('emptyMonth')}</p>}
+          </CardContent>
+        </Card>
+
+        <Card className="min-w-0 border-gm-border-soft bg-gm-surface/25">
+          <CardHeader><CardTitle className="font-serif text-xl">{t('dailyTable')}</CardTitle></CardHeader>
+          <CardContent className="space-y-4">
+            <Table aria-label={t('dailyTable')} className="min-w-[620px] tabular-nums">
+              <TableHeader><TableRow>{['date', 'requests', 'inputTokens', 'outputTokens', 'netUsd'].map((key) => (
+                <TableHead key={key} className={key === 'date' ? '' : 'text-right'}>{t(key)}</TableHead>
+              ))}</TableRow></TableHeader>
+              <TableBody>{report.days.filter((day) => day.requests || day.date === report.today).reverse().map((day) => (
+                <TableRow key={day.date}>
+                  <TableCell>{date.format(dayDate(day.date))}{day.date === report.today && ` · ${t('today')}`}</TableCell>
+                  <TableCell className="text-right">{count.format(day.requests)}</TableCell>
+                  <TableCell className="text-right">{count.format(day.inputTokens)}</TableCell>
+                  <TableCell className="text-right">{count.format(day.outputTokens)}</TableCell>
+                  <TableCell className="text-right font-medium">{estimated(day, 'netUsd', usd)}{day.unpricedRequests > 0 && ' *'}</TableCell>
+                </TableRow>
+              ))}</TableBody>
+            </Table>
+            {stats.unpricedRequests > 0 && <p className="text-sm text-gm-muted" role="note">* {t('unpriced', { count: count.format(stats.unpricedRequests) })}</p>}
+            {stats.requests === 0 && !today && <p className="text-sm text-gm-muted">{t('emptyMonth')}</p>}
+          </CardContent>
+        </Card>
+
+        <Card className="min-w-0 border-gm-border-soft bg-gm-surface/25">
+          <CardHeader>
+            <CardTitle className="font-serif text-xl">{t('recent')}</CardTitle>
+            <CardDescription>{t('recentDescription')} · {t('berlinTime')}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {report.recent.length ? (
+              <Table aria-label={t('recent')} className="min-w-[700px] tabular-nums">
+                <TableHeader><TableRow>{['date', 'provider', 'model', 'inputTokens', 'outputTokens', 'netUsd'].map((key) => (
+                  <TableHead key={key} className={['date', 'provider', 'model'].includes(key) ? '' : 'text-right'}>{t(key)}</TableHead>
+                ))}</TableRow></TableHeader>
+                <TableBody>{report.recent.map((call) => (
+                  <TableRow key={call.id}>
+                    <TableCell>{timestamp.format(new Date(call.timestamp))}</TableCell>
+                    <TableCell>{call.provider === 'openai' ? 'OpenAI' : call.provider === 'anthropic' ? 'Anthropic' : call.provider}</TableCell>
+                    <TableCell className="font-mono text-xs">{call.model}</TableCell>
+                    <TableCell className="text-right">{count.format(call.inputTokens)}</TableCell>
+                    <TableCell className="text-right">{count.format(call.outputTokens)}</TableCell>
+                    <TableCell className="text-right font-medium">{call.netUsd === null ? '—' : usd.format(call.netUsd)}</TableCell>
+                  </TableRow>
+                ))}</TableBody>
+              </Table>
+            ) : <p className="text-sm text-gm-muted">{t('emptyMonth')}</p>}
+          </CardContent>
+        </Card>
+      </> : <p role={query.isError ? 'alert' : 'status'} className="text-sm text-gm-muted">{t(query.isError ? 'loadError' : 'loading')}</p>}
+
+      <Card className="min-w-0 border-gm-border-soft bg-gm-surface/25">
+        <CardHeader><CardTitle className="font-serif text-xl">{t('billing')}</CardTitle></CardHeader>
+        <CardContent className="space-y-4">
+          <p className="max-w-3xl text-sm text-gm-muted">{t('billingDescription')}</p>
+          <div className="flex flex-wrap gap-2">
+            {[
+              ['openaiUsage', 'https://platform.openai.com/usage'],
+              ['openaiBilling', 'https://platform.openai.com/settings/organization/billing/overview'],
+            ].map(([label, href]) => (
+              <Button key={label} asChild variant="outline" size="sm">
+                <a href={href} target="_blank" rel="noreferrer">{t(label)} <ExternalLink className="size-3.5" aria-hidden="true" /></a>
+              </Button>
+            ))}
+          </div>
+          <AiConnection />
+        </CardContent>
+      </Card>
+
+      <AnthropicArchive locale={locale} />
     </div>
+  );
+}
 
-    <AiConnection />
-
-    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-      <Metric icon={Calculator} label="Toplam token" value={integer.format(totalTokens)} />
-      <Metric icon={ReceiptText} label="Toplam ücret (KDV dahil)" value={usd.format(data.grandTotal.grossCostUsd)} hint={`${usd.format(data.grandTotal.netCostUsd)} net`} />
-      <Metric icon={Activity} label={`${currentMonth?.month ?? 'Bu ay'} token`} value={integer.format((currentMonth?.inputTokens ?? 0) + (currentMonth?.outputTokens ?? 0))} />
-      <Metric icon={Coins} label={`${currentMonth?.month ?? 'Bu ay'} ücret`} value={usd.format(currentMonth?.grossCostUsd ?? 0)} hint="KDV dahil" />
-    </div>
-
-    <Card className="border-gm-border-soft bg-gm-surface/30">
-      <CardHeader><CardTitle className="font-serif text-xl">Toplam kullanım özeti</CardTitle></CardHeader>
-      <CardContent className="grid gap-3 text-sm">
-        <Row label="Toplam token kullanımı" value={integer.format(totalTokens)} />
-        <Row label="Net kullanım ücreti" value={usd.format(data.grandTotal.netCostUsd)} />
-        <Row label={`KDV (%${Math.round(data.vatRate * 100)})`} value={usd.format(data.grandTotal.grossCostUsd - data.grandTotal.netCostUsd)} />
-        <Row label="KDV dahil toplam kullanım ücreti" value={usd.format(data.grandTotal.grossCostUsd)} strong />
-        <Row label={`Geçmiş Anthropic bakiye kaydı (${data.currentBalanceSnapshot.capturedAt})`} value={usd.format(data.currentBalanceSnapshot.amountUsd)} />
+function Metric({ icon: Icon, label, value, detail }: {
+  icon: typeof Activity; label: string; value: string; detail?: string;
+}) {
+  return (
+    <Card className="min-w-0 border-gm-border-soft bg-gm-surface/30">
+      <CardContent className="space-y-2 p-4">
+        <div className="flex items-start gap-2 text-sm text-gm-muted">
+          <Icon className="mt-0.5 size-4 shrink-0 text-gm-gold" aria-hidden="true" />
+          <span>{label}</span>
+        </div>
+        <p className="break-words text-xl font-semibold tabular-nums text-gm-text sm:text-2xl">{value}</p>
+        {detail && <p className="text-xs text-gm-muted">{detail}</p>}
       </CardContent>
     </Card>
-
-    <Card className="border-gm-border-soft bg-gm-surface/30">
-      <CardHeader><CardTitle className="font-serif text-xl">Aylık kullanım ve ücretler</CardTitle></CardHeader>
-      <CardContent className="overflow-x-auto"><table className="w-full min-w-[680px] text-left text-sm"><thead className="text-xs uppercase tracking-wider text-gm-muted"><tr><th className="pb-3">Ay</th><th className="pb-3">Giriş token</th><th className="pb-3">Çıkış token</th><th className="pb-3">Net ücret</th><th className="pb-3">KDV dahil</th></tr></thead><tbody>{monthly.map((row) => <tr key={row.month} className="border-t border-gm-border-soft"><td className="py-3">{row.month}</td><td>{integer.format(row.inputTokens)}</td><td>{integer.format(row.outputTokens)}</td><td>{usd.format(row.netCostUsd)}</td><td className="font-semibold text-gm-text">{usd.format(row.grossCostUsd)}</td></tr>)}</tbody></table></CardContent>
-    </Card>
-
-    <Card className="border-gm-border-soft bg-gm-surface/30">
-      <CardHeader><CardTitle className="font-serif text-xl">Anthropic kredi satın alma geçmişi</CardTitle></CardHeader>
-      <CardContent className="overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm"><thead className="text-xs uppercase tracking-wider text-gm-muted"><tr><th className="pb-3">Tarih</th><th className="pb-3">Kredi</th><th className="pb-3">Vergi dahil ödeme</th><th className="pb-3">Son kullanım</th></tr></thead><tbody>{data.purchases.map((row, index) => <tr key={`${row.date}-${index}`} className="border-t border-gm-border-soft"><td className="py-3">{row.date}</td><td>{usd.format(row.creditsUsd)}</td><td>{usd.format(row.paidGrossUsd)}</td><td>{row.expiresAt}</td></tr>)}</tbody></table></CardContent>
-    </Card>
-
-    <Card className="border-gm-border-soft bg-gm-surface/30">
-      <CardHeader><CardTitle className="font-serif text-xl">Günlük token hareketleri</CardTitle></CardHeader>
-      <CardContent>{data.daily.length === 0 ? <p className="text-sm text-gm-muted">Henüz kullanım kaydı bulunmuyor.</p> : <div className="overflow-x-auto"><table className="w-full min-w-[720px] text-left text-sm"><thead className="text-xs uppercase tracking-wider text-gm-muted"><tr><th className="pb-3">Tarih</th><th className="pb-3">Model</th><th className="pb-3">Giriş</th><th className="pb-3">Çıkış</th><th className="pb-3">KDV dahil</th></tr></thead><tbody>{data.daily.map((row) => <tr key={`${row.date}-${row.model}`} className="border-t border-gm-border-soft"><td className="py-3">{row.date}</td><td>{row.model}</td><td>{integer.format(Number(row.input_tokens))}</td><td>{integer.format(Number(row.output_tokens))}</td><td>{usd.format(Number(row.gross_cost_usd))}</td></tr>)}</tbody></table></div>}</CardContent>
-    </Card>
-  </div>;
+  );
 }
 
-function Metric({ icon: Icon, label, value, hint }: { icon: React.ComponentType<{ className?: string }>; label: string; value: string; hint?: string }) {
-  return <Card className="border-gm-border-soft bg-gm-surface/30"><CardContent className="p-5"><Icon className="size-5 text-gm-gold" /><p className="mt-4 text-xs uppercase tracking-wider text-gm-muted">{label}</p><p className="mt-2 text-2xl font-bold text-gm-text">{value}</p>{hint ? <p className="mt-1 text-xs text-gm-muted">{hint}</p> : null}</CardContent></Card>;
+function AnthropicArchive({ locale }: { locale: string }) {
+  const t = useAdminT('admin.aiUsage');
+  const [open, setOpen] = useState(false);
+  const query = useGetAiUsageArchiveAdminQuery(undefined, { skip: !open });
+  const archive = query.currentData?.data;
+  const { count, usd, date, month } = formatters(locale);
+
+  return (
+    <details className="min-w-0 rounded-2xl border border-gm-border-soft bg-gm-surface/25"
+      onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary className="cursor-pointer rounded-2xl p-4 font-medium text-gm-text">{t('anthropicHistory')}</summary>
+      <div className="space-y-5 px-4 pb-4">
+        {archive ? <>
+          <p className="text-sm text-gm-muted">
+            {t('archivedBalance', { date: date.format(dayDate(archive.balance.capturedAt)), value: usd.format(archive.balance.amountUsd) })}
+          </p>
+          <Table aria-label={t('archiveUsage')} className="min-w-[620px] tabular-nums">
+            <TableHeader><TableRow>{['month', 'inputTokens', 'outputTokens', 'netUsd', 'grossUsd'].map((key) => (
+              <TableHead key={key}>{t(key)}</TableHead>
+            ))}</TableRow></TableHeader>
+            <TableBody>{archive.months.map((row) => (
+              <TableRow key={row.month}>
+                <TableCell>{month.format(dayDate(row.month + '-01'))}</TableCell>
+                <TableCell>{count.format(row.inputTokens)}</TableCell>
+                <TableCell>{count.format(row.outputTokens)}</TableCell>
+                <TableCell>{usd.format(row.netUsd)}</TableCell>
+                <TableCell>{usd.format(row.grossUsd)}</TableCell>
+              </TableRow>
+            ))}</TableBody>
+          </Table>
+          <h4 className="font-medium text-gm-text">{t('creditPurchases')}</h4>
+          <Table aria-label={t('creditPurchases')} className="min-w-[460px] tabular-nums">
+            <TableHeader><TableRow>{['date', 'creditUsd', 'paidUsd', 'expires'].map((key) => (
+              <TableHead key={key}>{t(key)}</TableHead>
+            ))}</TableRow></TableHeader>
+            <TableBody>{archive.purchases.map((row) => (
+              <TableRow key={row.date + ':' + row.creditsUsd}>
+                <TableCell>{date.format(dayDate(row.date))}</TableCell>
+                <TableCell>{usd.format(row.creditsUsd)}</TableCell>
+                <TableCell>{usd.format(row.paidGrossUsd)}</TableCell>
+                <TableCell>{date.format(dayDate(row.expiresAt))}</TableCell>
+              </TableRow>
+            ))}</TableBody>
+          </Table>
+        </> : open && <p className="text-sm text-gm-muted" role={query.isError ? 'alert' : 'status'}>{t(query.isError ? 'loadError' : 'loading')}</p>}
+      </div>
+    </details>
+  );
 }
-function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) { return <div className="flex flex-wrap justify-between gap-2 border-b border-gm-border-soft py-3 last:border-0"><span className="text-gm-muted">{label}</span><span className={strong ? 'font-bold text-gm-gold' : 'font-semibold text-gm-text'}>{value}</span></div>; }
