@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import type { LlmUsageEvent } from '@goldmood/shared-backend/modules/llm/provider';
 import { db } from '@/db/client';
-import { usageCalendar, USAGE_TIME_ZONE } from './usageCalendar';
+import { usageCalendar, usageMonthAt, USAGE_TIME_ZONE } from './usageCalendar';
 
 export const VAT_RATE = 0.19;
 
@@ -160,7 +160,7 @@ export async function getAiUsage(month?: string) {
 
   const dayCases = sql.join(calendar.days.map(({ date, endsAt }) => sql`WHEN created_at < ${endsAt} THEN ${date}`), sql` `);
   const range = sql`source = 'goldmoodastro' AND created_at >= ${calendar.startsAt} AND created_at < ${calendar.endsAt}`;
-  const [dailyResult, recentResult] = await Promise.all([
+  const [dailyResult, recentResult, firstEventResult] = await Promise.all([
     db.execute(sql`
       SELECT CASE ${dayCases} END AS day, COUNT(*) AS requests,
         SUM(input_tokens) AS inputTokens, SUM(output_tokens) AS outputTokens,
@@ -173,7 +173,13 @@ export async function getAiUsage(month?: string) {
         input_tokens AS inputTokens, output_tokens AS outputTokens, net_cost_usd AS netUsd
       FROM llm_usage_events WHERE ${range} ORDER BY created_at DESC, id DESC LIMIT 25
     `),
+    db.execute(sql`
+      SELECT DATE_FORMAT(MIN(created_at), '%Y-%m-%dT%H:%i:%sZ') AS timestamp
+      FROM llm_usage_events WHERE source = 'goldmoodastro'
+    `),
   ]);
+
+  const firstEvent = rowsOf<{ timestamp: string | null }>(firstEventResult)[0]?.timestamp;
 
   const records = new Map(rowsOf<UsageDayRow>(dailyResult).map((row) => [row.day, row]));
   const totals = { ...emptyUsage };
@@ -196,6 +202,7 @@ export async function getAiUsage(month?: string) {
   return {
     month: calendar.month,
     currentMonth: calendar.currentMonth,
+    firstMonth: firstEvent ? usageMonthAt(new Date(firstEvent)) : calendar.currentMonth,
     today: calendar.today,
     timeZone: USAGE_TIME_ZONE,
     totals,

@@ -43,7 +43,8 @@ export function AiBillingChart({ days, locale }: { days: AiUsageDay[]; locale: s
             key={key}
             type="button"
             size="sm"
-            variant={key === measure ? 'default' : 'outline'}
+            variant="outline"
+            className={key === measure ? 'border-gm-gold/50 bg-gm-gold/15 text-gm-text' : undefined}
             aria-pressed={key === measure}
             onClick={() => setMeasure(key)}
           >

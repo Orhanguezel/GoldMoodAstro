@@ -242,12 +242,13 @@ export default function AdminSiteSettingsClient({ openAiBilling = false }: { ope
 
         {/* Content Area */}
         <Card className="bg-gm-surface/20 border-gm-border-soft rounded-[40px] overflow-hidden min-w-0 min-h-[700px] relative backdrop-blur-sm shadow-xl">
-          <div className="absolute top-0 right-0 p-16 opacity-[0.02] pointer-events-none">
-            {React.createElement(menuItems.find(m => m.value === tab)?.icon || Settings, {
-              className: "w-80 h-80"
-            })}
-          </div>
-          
+          {tab !== 'ai_billing' && (
+            <div className="absolute top-0 right-0 p-16 opacity-[0.02] pointer-events-none">
+              {React.createElement(menuItems.find(m => m.value === tab)?.icon || Settings, {
+                className: "w-80 h-80"
+              })}
+            </div>
+          )}
           <CardHeader className={cn('border-b border-gm-border-soft bg-gm-surface/40', tab === 'ai_billing' ? 'p-4 sm:p-6' : 'p-10')}>
             <div className="flex items-center justify-between">
               <div>

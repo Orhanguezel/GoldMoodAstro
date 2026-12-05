@@ -14,6 +14,7 @@ export type AiUsageDay = AiUsageTotals & { date: string };
 type UsageReport = {
   month: string;
   currentMonth: string;
+  firstMonth: string;
   today: string;
   timeZone: string;
   totals: AiUsageTotals;

@@ -6,7 +6,7 @@ import { AiConnection } from '@/app/(main)/admin/_components/common/AiConnection
 import { useAdminT } from '@/app/(main)/admin/_components/common/useAdminT';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import {
   useGetAiUsageAdminQuery, useGetAiUsageArchiveAdminQuery, type AiUsageTotals,
@@ -23,6 +23,16 @@ const formatters = (locale: string) => ({
   month: new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }),
 });
 
+function monthOptions(first: string, last: string): string[] {
+  const options = [];
+  const cursor = dayDate(last + '-01');
+  while (cursor.toISOString().slice(0, 7) >= first) {
+    options.push(cursor.toISOString().slice(0, 7));
+    cursor.setUTCMonth(cursor.getUTCMonth() - 1);
+  }
+  return options;
+}
+
 function dayDate(value: string) {
   return new Date(value + 'T00:00:00Z');
 }
@@ -38,7 +48,10 @@ export function AiBillingTab() {
   const query = useGetAiUsageAdminQuery(selectedMonth);
   const report = query.currentData?.data;
   const { count, usd, date, month } = formatters(locale);
+  const summaryUsd = new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD', maximumFractionDigits: 6 });
   const currentMonth = query.data?.data.currentMonth;
+  const firstMonth = query.data?.data.firstMonth;
+  const months = firstMonth && currentMonth ? monthOptions(firstMonth, currentMonth) : [];
   const visibleMonth = selectedMonth ?? currentMonth ?? '';
 
   if (!report && !query.data) return (
@@ -67,19 +80,16 @@ export function AiBillingTab() {
         <div className="flex flex-wrap items-end gap-2">
           <div className="space-y-1">
             <label htmlFor="ai-usage-month" className="block text-xs font-medium text-gm-muted">{t('month')}</label>
-            <Input
-              id="ai-usage-month"
-              type="month"
-              max={currentMonth}
-              value={visibleMonth}
-              onChange={(event) => {
-                const value = event.target.value;
-                if (/^20\d{2}-(0[1-9]|1[0-2])$/.test(value) && (!currentMonth || value <= currentMonth)) {
-                  setSelectedMonth(value === currentMonth ? undefined : value);
-                }
-              }}
-              className="w-40"
-            />
+            <Select value={visibleMonth} onValueChange={(value) => setSelectedMonth(value === currentMonth ? undefined : value)}>
+              <SelectTrigger id="ai-usage-month" className="min-w-36">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {months.map((value) => (
+                  <SelectItem key={value} value={value}>{month.format(dayDate(value + '-01'))}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <Button variant="outline" disabled={query.isFetching} onClick={() => void query.refetch()}>
             <RefreshCw className="size-4" aria-hidden="true" />
@@ -89,18 +99,18 @@ export function AiBillingTab() {
       </div>
 
       {report && stats ? <>
-        <div className="grid gap-3 min-[520px]:grid-cols-2 2xl:grid-cols-4">
+        <div className="grid gap-3 min-[375px]:grid-cols-2 min-[1360px]:grid-cols-4">
           {today ? <>
             <Metric icon={CalendarDays} label={t('todayRequests')} value={count.format(today.requests)} />
-            <Metric icon={Coins} label={t('todayCost')} value={estimated(today, 'netUsd', usd)} />
+            <Metric icon={Coins} label={t('todayCost')} value={estimated(today, 'netUsd', summaryUsd)} />
           </> : <>
             <Metric icon={CalendarDays} label={t('inputTokens')} value={count.format(stats.inputTokens)} />
             <Metric icon={Activity} label={t('outputTokens')} value={count.format(stats.outputTokens)} />
           </>}
           <Metric icon={Activity} label={t(today ? 'currentRequests' : 'monthRequests')} value={count.format(stats.requests)}
             detail={today ? t('tokenDetail', { input: count.format(stats.inputTokens), output: count.format(stats.outputTokens) }) : undefined} />
-          <Metric icon={Coins} label={t(today ? 'currentCost' : 'monthCost')} value={estimated(stats, 'netUsd', usd)}
-            detail={t('grossDetail', { value: estimated(stats, 'grossUsd', usd) })} />
+          <Metric icon={Coins} label={t(today ? 'currentCost' : 'monthCost')} value={estimated(stats, 'netUsd', summaryUsd)}
+            detail={t('grossDetail', { value: estimated(stats, 'grossUsd', summaryUsd) })} />
         </div>
 
         <Card className="min-w-0 border-gm-border-soft bg-gm-surface/25">
@@ -189,13 +199,13 @@ function Metric({ icon: Icon, label, value, detail }: {
   icon: typeof Activity; label: string; value: string; detail?: string;
 }) {
   return (
-    <Card className="min-w-0 border-gm-border-soft bg-gm-surface/30">
+    <Card className="min-w-0 gap-0 border-gm-border-soft bg-gm-surface/30 py-0">
       <CardContent className="space-y-2 p-4">
         <div className="flex items-start gap-2 text-sm text-gm-muted">
           <Icon className="mt-0.5 size-4 shrink-0 text-gm-gold" aria-hidden="true" />
           <span>{label}</span>
         </div>
-        <p className="break-words text-xl font-semibold tabular-nums text-gm-text sm:text-2xl">{value}</p>
+        <p className="break-words text-lg font-semibold tabular-nums text-gm-text sm:text-xl">{value}</p>
         {detail && <p className="text-xs text-gm-muted">{detail}</p>}
       </CardContent>
     </Card>

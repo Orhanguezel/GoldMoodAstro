@@ -29,6 +29,10 @@ function utcMidnight(day: string): string {
   return new Date(utc - offsetAt(approximate)).toISOString().slice(0, 19).replace('T', ' ');
 }
 
+export function usageMonthAt(date: Date): string {
+  return calendarDate.format(date).slice(0, 7);
+}
+
 export function usageCalendar(requestedMonth?: string, now = new Date()) {
   const today = calendarDate.format(now);
   const currentMonth = today.slice(0, 7);
