@@ -2,6 +2,8 @@ import type { FastifyInstance } from 'fastify';
 import { contentCatalogHandler } from './content-catalog';
 import { articlesHandler, productsHandler, skyHandler } from './content';
 import { crmInboxHandler, crmContactReplyHandler } from './crm-inbox';
+import { getCards } from '@goldmood/shared-backend/modules/tarot/repository';
+import { assertSafeTelegramText, generateTelegramDrafts, parseTelegramWeek } from './telegram-drafts';
 
 /**
  * Dış tüketici (ekosistem sosyal medya) için salt-okuma veri uçları.
@@ -115,4 +117,39 @@ export async function registerExtApi(api: FastifyInstance) {
       },
     },
   }, skyHandler);
+
+  api.get<{ Querystring: { week: string } }>('/content/telegram-drafts', {
+    schema: {
+      querystring: {
+        type: 'object',
+        required: ['week'],
+        properties: { week: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' } },
+      },
+    },
+  }, async (request, reply) => {
+    const { week } = request.query;
+    try {
+      parseTelegramWeek(week);
+    } catch (error) {
+      return reply.code(400).send({ error: (error as Error).message });
+    }
+    return { items: await generateTelegramDrafts(week, () => getCards('tr')) };
+  });
+
+  api.post<{ Body: { text: string } }>('/content/telegram-moderation', {
+    schema: {
+      body: {
+        type: 'object',
+        required: ['text'],
+        properties: { text: { type: 'string', minLength: 1, maxLength: 6000 } },
+      },
+    },
+  }, async (request, reply) => {
+    try {
+      assertSafeTelegramText(request.body.text);
+      return { accepted: true };
+    } catch (error) {
+      return reply.code(422).send({ error: (error as Error).message });
+    }
+  });
 }
