@@ -11,7 +11,7 @@ import {
   generateAllForPeriod,
   generateDailyHoroscopes, // geriye uyumlu export
 } from '@/modules/horoscopes/generator';
-import type { HoroscopePeriod } from '@/modules/horoscopes/schema';
+import { getPeriodStartDate, type HoroscopePeriod } from '@/modules/horoscopes/schema';
 
 const HOUR_MS = 60 * 60 * 1000;
 const TARGET_HOUR = 2; // 02:00 local
@@ -56,9 +56,10 @@ async function runIfNeeded(period: HoroscopePeriod, ref: Date) {
 
   console.log(`[horoscope-cron] ${period} üretim başlıyor (bucket=${bucket})`);
   try {
+    const periodStart = getPeriodStartDate(period, ref);
     const stats: Record<string, unknown> = {};
     for (const locale of HOROSCOPE_LOCALES) {
-      stats[locale] = await generateAllForPeriod(period, locale);
+      stats[locale] = await generateAllForPeriod(period, locale, periodStart);
     }
     console.log(`[horoscope-cron] ${period} stats:`, stats);
     lastRunBucket[period] = bucket;
