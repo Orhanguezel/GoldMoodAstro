@@ -18,6 +18,7 @@ export async function handleInterpret(req: FastifyRequest, reply: FastifyReply) 
       promptKey: 'dream_symbol_detection',
       locale,
       vars: { dream_text },
+      jsonMode: true,
     });
 
     let symbols: Array<{ name?: string; confidence?: number }> = [];

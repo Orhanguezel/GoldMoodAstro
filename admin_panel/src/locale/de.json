@@ -3888,6 +3888,7 @@
       "providerOrderDesc": "Beispiel für die Reihenfolge: openai, groq, anthropic. Im Automatikmodus wird nach einem Fehler der nächste Anbieter versucht.",
       "providersTitle": "Chatmodelle",
       "defaultOpenAiModel": "OpenAI-Modell des Servers verwenden",
+      "loadError": "Die Chateinstellungen konnten nicht geladen werden.",
       "connectionTitle": "OpenAI-Verbindung",
       "connectionUnavailable": "Der Verbindungsstatus konnte nicht geladen werden.",
       "connectionUnconfigured": "Auf dem Server ist kein primäres OpenAI-Modell eingerichtet.",

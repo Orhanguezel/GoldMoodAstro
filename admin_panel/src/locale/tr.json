@@ -4177,6 +4177,7 @@
       "providerOrderDesc": "Sağlayıcı sıra örneği: openai, groq, anthropic. Otomatik mod hata aldığında sıradaki sağlayıcıyı dener.",
       "providersTitle": "Sohbet modelleri",
       "defaultOpenAiModel": "Sunucudaki OpenAI modelini kullan",
+      "loadError": "Sohbet ayarları yüklenemedi.",
       "connectionTitle": "OpenAI bağlantısı",
       "connectionUnavailable": "Bağlantı durumu alınamadı.",
       "connectionUnconfigured": "Sunucuda öncelikli OpenAI modeli yapılandırılmamış.",

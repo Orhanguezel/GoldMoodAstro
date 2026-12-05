@@ -28,10 +28,8 @@ import { useAdminT } from '@/app/(main)/admin/_components/common/useAdminT';
 import { AiConnection } from '@/app/(main)/admin/_components/common/AiConnection';
 import {
   useListSiteSettingsAdminQuery,
-  useBulkUpsertSiteSettingsAdminMutation,
   useUpdateSiteSettingAdminMutation,
 } from '@/integrations/hooks';
-import type { SiteSettingRow, UpsertSettingBody, ValueType } from '@/integrations/shared';
 
 // ─── Setting keys ────────────────────────────────────────────
 
@@ -82,12 +80,34 @@ const toBoolish = (v: unknown): boolean => {
 
 const boolToDb = (b: boolean): 'true' | 'false' => (b ? 'true' : 'false');
 
+function WelcomeMessageField({ locale, label, draft, onChange }: {
+  locale: string;
+  label: string;
+  draft?: string;
+  onChange: (value: string) => void;
+}) {
+  const { currentData, isLoading } = useListSiteSettingsAdminQuery({ keys: ['chat_ai_welcome_message'], locale });
+  const value = currentData?.find((row) => row.locale === locale)?.value;
+  return (
+    <div className="space-y-1">
+      <Label htmlFor={`chat-welcome-${locale}`}>{label}</Label>
+      <Textarea
+        id={`chat-welcome-${locale}`}
+        rows={2}
+        disabled={isLoading}
+        value={draft ?? String(value ?? '')}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </div>
+  );
+}
+
 export default function ChatSettingsPanel() {
   const t = useAdminT('admin.chat');
   const { localeOptions, defaultLocaleFromDb, coerceLocale } = useAdminLocales();
-  const { data: rows, isLoading, isFetching } = useListSiteSettingsAdminQuery(undefined);
-  const [bulkUpsert, { isLoading: saving }] = useBulkUpsertSiteSettingsAdminMutation();
-  const [updateSetting, updateState] = useUpdateSiteSettingAdminMutation();
+  const { data: rows, isError } = useListSiteSettingsAdminQuery({ keys: [...CHAT_KEYS], locale: '*' });
+  const [updateSetting] = useUpdateSiteSettingAdminMutation();
+  const [saving, setSaving] = React.useState(false);
 
   const [model, setModel] = React.useState<ChatSettingsModel>(defaults);
   const [welcomeByLocale, setWelcomeByLocale] = React.useState<Record<string, string>>({});
@@ -98,35 +118,15 @@ export default function ChatSettingsPanel() {
 
     const m: ChatSettingsModel = { ...defaults };
 
-    for (const item of rows as SiteSettingRow[]) {
-      const rawKey = String(item.key ?? '').trim();
-      if (rawKey === 'chat_ai_welcome_message') continue;
-      const k = rawKey as ChatKey;
-      if (!CHAT_KEYS.includes(k)) continue;
-
-      const v: unknown = item.value;
-
-      if (CHAT_BOOL_KEYS.has(k)) {
-        m[k] = boolToDb(toBoolish(v));
-      } else {
-        m[k] = v == null ? '' : String(v);
-      }
-    }
-
-    const localeMap: Record<string, string> = {};
-    for (const item of rows as SiteSettingRow[]) {
-      if (String(item.key ?? '') !== 'chat_ai_welcome_message') continue;
-      const locale = coerceLocale(item.locale, defaultLocaleFromDb);
-      if (!locale) continue;
-      localeMap[locale] = item.value == null ? '' : String(item.value);
+    for (const { key, value } of rows) {
+      const field = key as ChatKey;
+      if (!CHAT_KEYS.includes(field)) continue;
+      m[field] = CHAT_BOOL_KEYS.has(field) ? boolToDb(toBoolish(value)) : String(value ?? '');
     }
 
     setModel(m);
-    setWelcomeByLocale(localeMap);
     setInitialized(true);
-  }, [rows, initialized, coerceLocale, defaultLocaleFromDb]);
-
-  const initialLoading = !initialized && (isLoading || isFetching);
+  }, [rows, initialized]);
 
   const setDbFlag = (key: ChatKey, v: boolean) => {
     setModel((prev) => ({ ...prev, [key]: boolToDb(v) }));
@@ -137,40 +137,28 @@ export default function ChatSettingsPanel() {
   };
 
   const handleSave = async () => {
+    setSaving(true);
     try {
-      const items: UpsertSettingBody[] = (
-        Object.entries(model) as Array<[ChatKey, string]>
-      ).map(([key, value]) => ({
-        key,
-        value: CHAT_BOOL_KEYS.has(key) ? (toBoolish(value) ? 'true' : 'false') : value,
-        value_type: 'string' as ValueType,
-        group: null,
-        description: null,
-      }));
-
-      await bulkUpsert({ items }).unwrap();
-      const localesToSave = localeOptions.length
-        ? localeOptions.map((opt) => opt.value)
-        : [coerceLocale('', defaultLocaleFromDb)].filter(Boolean);
-
-      await Promise.all(
-        localesToSave.map((locale) =>
-          updateSetting({
-            key: 'chat_ai_welcome_message',
-            locale,
-            value: String(welcomeByLocale[locale] ?? '').trim(),
-          }).unwrap(),
-        ),
-      );
+      await Promise.all([
+        ...CHAT_KEYS.map((key) => updateSetting({ key, locale: '*', value: model[key] }).unwrap()),
+        ...Object.entries(welcomeByLocale).map(([locale, value]) => updateSetting({
+          key: 'chat_ai_welcome_message',
+          locale,
+          value: value.trim(),
+        }).unwrap()),
+      ]);
+      setWelcomeByLocale({});
       toast.success(t('settings.saved'));
     } catch (e) {
       console.error(e);
-      toast.error((e as { message?: string })?.message || t('settings.saveError'));
+      toast.error(t('settings.saveError'));
+    } finally {
+      setSaving(false);
     }
   };
 
-  if (initialLoading) {
-    return <div className="py-8 text-sm text-muted-foreground">{t('settings.loading')}</div>;
+  if (!initialized) {
+    return <div className="py-8 text-sm text-muted-foreground">{t(isError ? 'settings.loadError' : 'settings.loading')}</div>;
   }
 
   return (
@@ -296,29 +284,22 @@ export default function ChatSettingsPanel() {
           {(localeOptions.length ? localeOptions : [{ value: coerceLocale('', defaultLocaleFromDb), label: 'Default' }])
             .filter((opt) => !!opt.value)
             .map((opt) => (
-              <div className="space-y-1" key={opt.value}>
-                <Label>{opt.label || opt.value.toUpperCase()}</Label>
-                <Textarea
-                  rows={2}
-                  value={welcomeByLocale[opt.value] ?? ''}
-                  onChange={(e) =>
-                    setWelcomeByLocale((prev) => ({
-                      ...prev,
-                      [opt.value]: e.target.value,
-                    }))
-                  }
-                  placeholder={t('settings.welcomePlaceholder')}
-                />
-              </div>
+              <WelcomeMessageField
+                key={opt.value}
+                locale={opt.value}
+                label={opt.label || opt.value.toUpperCase()}
+                draft={welcomeByLocale[opt.value]}
+                onChange={(value) => setWelcomeByLocale((prev) => ({ ...prev, [opt.value]: value }))}
+              />
             ))}
         </CardContent>
       </Card>
 
       {/* Save button */}
       <div className="flex justify-end">
-        <Button onClick={handleSave} disabled={saving || updateState.isLoading} className="gap-2">
+        <Button onClick={handleSave} disabled={saving} className="gap-2">
           <Save className="h-4 w-4" />
-          {saving || updateState.isLoading ? t('settings.saving') : t('settings.save')}
+          {saving ? t('settings.saving') : t('settings.save')}
         </Button>
       </div>
     </div>

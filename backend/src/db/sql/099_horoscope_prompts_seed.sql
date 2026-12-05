@@ -101,7 +101,7 @@ INSERT INTO llm_prompts (id, `key`, locale, provider, model, temperature, max_to
   0.1,
   1000,
   'Sen bir rüya analisti ve sembol tespit motorusun. Görevin, anlatılan rüya metninden anahtar sembolleri (hayvanlar, nesneler, eylemler vb.) tespit etmektir.',
-  'Lütfen rüyayı dikkatlice analiz et ve tespit ettiğin sembolleri JSON formatında döndür. \nFormat: { "symbols": [{ "slug": "water", "name": "Su", "confidence": 0.9 }] }\nSadece bizim bildiğimiz sembolleri kullanmaya çalış (su, yılan, uçmak, diş dökülmesi vb.).',
+  'Lütfen rüyayı dikkatlice analiz et ve tespit ettiğin sembolleri JSON formatında döndür. \nFormat: { "symbols": [{ "slug": "water", "name": "Su", "confidence": 0.9 }] }\nSadece bizim bildiğimiz sembolleri kullanmaya çalış (su, yılan, uçmak, diş dökülmesi vb.).\n\nRüya metni:\n{{dream_text}}',
   'Rüya metninden sembol çıkarma.'
 ),
 (

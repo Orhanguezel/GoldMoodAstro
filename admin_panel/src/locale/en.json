@@ -4409,6 +4409,7 @@
       "providerOrderDesc": "Example provider order: openai, groq, anthropic. In automatic mode, the next provider is tried after an error.",
       "providersTitle": "Chat models",
       "defaultOpenAiModel": "Use the server OpenAI model",
+      "loadError": "Chat settings could not be loaded.",
       "connectionTitle": "OpenAI connection",
       "connectionUnavailable": "Connection status could not be loaded.",
       "connectionUnconfigured": "No primary OpenAI model is configured on the server.",

@@ -97,11 +97,11 @@ INSERT INTO llm_prompts (
 
 ('09930000-0000-4000-8000-000000000015','dream_symbol_detection','en','anthropic','claude-sonnet-4-5',0.10,1000,
 'You are a dream symbol detection engine. Extract key symbols from the dream text and return only valid JSON.',
-'Analyze the dream carefully and return JSON only. Format: { "symbols": [{ "slug": "water", "name": "Water", "confidence": 0.9 }] }. Prefer known symbols such as water, snake, flying, teeth falling out.',
+'Analyze the dream carefully and return JSON only. Format: { "symbols": [{ "slug": "water", "name": "Water", "confidence": 0.9 }] }. Prefer known symbols such as water, snake, flying, teeth falling out.\n\nDream text:\n{{dream_text}}',
 'Dream symbol detection prompt in English.'),
 ('09930000-0000-4000-8000-000000000016','dream_symbol_detection','de','anthropic','claude-sonnet-4-5',0.10,1000,
 'Sie sind eine Symbolerkennungs-Engine für Träume. Extrahieren Sie zentrale Symbole aus dem Traumtext und geben Sie nur gültiges JSON zurück.',
-'Analysieren Sie den Traum sorgfältig und geben Sie nur JSON zurück. Format: { "symbols": [{ "slug": "water", "name": "Wasser", "confidence": 0.9 }] }. Bevorzugen Sie bekannte Symbole wie Wasser, Schlange, Fliegen, ausfallende Zähne.',
+'Analysieren Sie den Traum sorgfältig und geben Sie nur JSON zurück. Format: { "symbols": [{ "slug": "water", "name": "Wasser", "confidence": 0.9 }] }. Bevorzugen Sie bekannte Symbole wie Wasser, Schlange, Fliegen, ausfallende Zähne.\n\nTraumtext:\n{{dream_text}}',
 'Dream symbol detection prompt in German.'),
 
 ('09930000-0000-4000-8000-000000000017','dream_interpretation','en','anthropic','claude-sonnet-4-5',0.80,1500,

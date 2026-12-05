@@ -6,7 +6,8 @@ import * as repo from './repository';
 import * as llm from '../llm';
 import { db } from '../../db/client';
 import { storageAssets } from '../storage/schema';
-import { inArray } from 'drizzle-orm';
+import { and, eq, inArray, isNull, or } from 'drizzle-orm';
+import { publicUrlForAsset } from '../storage/util';
 import { createReadingSchema } from './validation';
 import { apiMessage } from '../_shared/api-i18n';
 
@@ -18,10 +19,15 @@ type DetectedSymbol = {
 
 const PUBLIC_URL = (process.env.PUBLIC_URL || '').replace(/\/$/, '');
 
+function getUserId(req: FastifyRequest): string | null {
+  const user = req.user as { sub?: string; id?: string } | undefined;
+  return user?.sub ?? user?.id ?? null;
+}
+
 function toAbsoluteUrl(publicUrl: string): string {
   if (/^https?:\/\//i.test(publicUrl)) return publicUrl;
-  if (!PUBLIC_URL) return publicUrl; // local dev: Anthropic URL kabul etmez, yine de hata için bırak
-  return `${PUBLIC_URL}${publicUrl.startsWith('/') ? '' : '/'}${publicUrl}`;
+  const path = publicUrl.startsWith('/storage/') ? `/api${publicUrl}` : publicUrl;
+  return PUBLIC_URL ? new URL(path, PUBLIC_URL).toString() : path;
 }
 
 function parseSymbolsJson(raw: string): DetectedSymbol[] {
@@ -74,7 +80,7 @@ async function buildSymbolsKbContext(symbols: DetectedSymbol[], locale: string):
 }
 
 export async function handleRead(req: FastifyRequest, reply: FastifyReply) {
-  const user = (req as any).user;
+  const userId = getUserId(req);
   const body = createReadingSchema.parse(req.body);
   const { image_ids, locale } = body;
 
@@ -84,28 +90,36 @@ export async function handleRead(req: FastifyRequest, reply: FastifyReply) {
   const images = await db
     .select()
     .from(storageAssets)
-    .where(inArray(storageAssets.id, image_ids));
-  if (images.length < 3) {
+    .where(and(
+      eq(storageAssets.bucket, 'coffee'),
+      or(inArray(storageAssets.id, image_ids), inArray(storageAssets.path, image_ids)),
+      userId ? or(eq(storageAssets.user_id, userId), isNull(storageAssets.user_id)) : isNull(storageAssets.user_id),
+    ));
+  // Web sends the uploaded path and Expo sends the asset ID.
+  const selected = image_ids.map((ref) => images.find((image) => image.id === ref || image.path === ref));
+  const distinct = new Map(selected.flatMap((image) => image ? [[image.id, image] as const] : []));
+  if (distinct.size !== 3) {
     return reply.status(400).send({ error: apiMessage(req, 'coffee_images_required') });
   }
 
   // 2) Pending kayıt
   await repo.createReading({
     id: readingId,
-    userId: user?.id || null,
-    imageIds: image_ids,
+    userId,
+    imageIds: Array.from(distinct.keys()),
     status: 'processing',
     locale,
   });
 
   try {
     // 3) Vision API: Sembol tespit (3 fotoğraf → JSON)
-    const absoluteUrls = images.map((img: any) => toAbsoluteUrl(img.publicUrl ?? img.public_url));
+    const absoluteUrls = Array.from(distinct.values(), (image) => toAbsoluteUrl(publicUrlForAsset(image)));
     const detection = await llm.generate({
       promptKey: 'coffee_symbol_detection',
       locale,
       vars: {},
       images: absoluteUrls,
+      jsonMode: true,
     });
 
     const symbols = parseSymbolsJson(detection.content);
@@ -155,9 +169,9 @@ export async function handleRead(req: FastifyRequest, reply: FastifyReply) {
 }
 
 export async function handleGetMyReadings(req: FastifyRequest, reply: FastifyReply) {
-  const user = (req as any).user;
-  if (!user) return reply.status(401).send({ error: apiMessage(req, 'unauthorized') });
-  const readings = await repo.getReadingsByUser(user.id);
+  const userId = getUserId(req);
+  if (!userId) return reply.status(401).send({ error: apiMessage(req, 'unauthorized') });
+  const readings = await repo.getReadingsByUser(userId);
   return reply.send({ data: readings });
 }
 
@@ -166,8 +180,7 @@ export async function handleGetReading(req: FastifyRequest, reply: FastifyReply)
   const reading = await repo.getReadingById(id);
   if (!reading) return reply.status(404).send({ error: apiMessage(req, 'coffee_not_found') });
   // Sahiplik: bir kullanıcıya bağlı okuma yalnız sahibine görünür (KVKK). Anonim okuma açık kalır.
-  const caller = (req as any).user;
-  if ((reading as any).userId && (reading as any).userId !== caller?.id) {
+  if (reading.userId && reading.userId !== getUserId(req)) {
     return reply.status(404).send({ error: apiMessage(req, 'coffee_not_found') });
   }
   return reply.send({ data: reading });
