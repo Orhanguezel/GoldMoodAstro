@@ -73,7 +73,7 @@ export function AiBillingChart({ days, locale }: { days: AiUsageDay[]; locale: s
           />
           {measure === 'tokens' && <ChartLegend content={<ChartLegendContent />} />}
           {measures[measure].map((key) => (
-            <Bar key={key} dataKey={key} fill={`var(--color-${key})`} radius={[4, 4, 0, 0]} isAnimationActive={false} />
+            <Bar key={key} dataKey={key} fill={config[key].color} maxBarSize={52} radius={[4, 4, 0, 0]} isAnimationActive={false} />
           ))}
         </BarChart>
       </ChartContainer>
