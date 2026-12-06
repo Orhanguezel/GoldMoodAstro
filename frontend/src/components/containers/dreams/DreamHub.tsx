@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Cinzel, Fraunces } from 'next/font/google';
 import {
   CloudMoon,
   Sparkles,
@@ -20,9 +19,6 @@ import ShareCard from '@/components/common/ShareCard';
 import ConsultantFunnelCTA from '@/components/common/ConsultantFunnelCTA';
 import { toast } from 'sonner';
 import Link from 'next/link';
-
-const cinzel = Cinzel({ subsets: ['latin'] });
-const fraunces = Fraunces({ subsets: ['latin'], weight: ['400', '700'], style: ['normal', 'italic'] });
 
 export default function DreamHub() {
   const { ui } = useUiSection('ui_dreams');
@@ -98,8 +94,8 @@ export default function DreamHub() {
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/15" />
               <div className="absolute inset-x-0 bottom-0 p-10 text-center">
-                <h2 className={`${cinzel.className} text-4xl md:text-6xl text-white tracking-tight drop-shadow-lg`}>{ui('ui_dreams_hero_title', 'The Language of the Subconscious')}</h2>
-                <p className={`${fraunces.className} text-white/70 text-lg mt-3 italic`}>
+                <h2 className="font-display text-4xl md:text-6xl text-white tracking-tight drop-shadow-lg">{ui('ui_dreams_hero_title', 'The Language of the Subconscious')}</h2>
+                <p className="font-serif text-white/70 text-lg mt-3 italic">
                   {ui('ui_dreams_hero_subtitle', 'Dreams say what the soul cannot say while awake. Explore the hidden language of the subconscious.')}
                 </p>
               </div>
@@ -169,7 +165,7 @@ export default function DreamHub() {
                   <Image src={item.img} alt={item.title} fill className="object-cover transition-transform duration-500 group-hover:scale-105" />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-black/15" />
                   <div className="relative z-10 p-6 flex flex-col justify-end" style={{ minHeight: 220 }}>
-                    <h4 className={`${cinzel.className} text-base text-amber-400 mb-2`}>{item.title}</h4>
+                    <h4 className="font-display text-base text-amber-400 mb-2">{item.title}</h4>
                     <p className="text-sm text-white/65 leading-relaxed font-serif italic">{item.desc}</p>
                   </div>
                 </div>
@@ -240,12 +236,12 @@ export default function DreamHub() {
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -10 }}
-                  className={`${cinzel.className} text-3xl md:text-4xl text-brand-primary tracking-wide`}
+                  className="font-display text-3xl md:text-4xl text-brand-primary tracking-wide"
                 >
                   {LOADING_PHASES[loadingPhase]}
                 </motion.h2>
               </AnimatePresence>
-              <p className={`${fraunces.className} text-muted-foreground italic text-lg opacity-60`}>
+              <p className="font-serif text-muted-foreground italic text-lg opacity-60">
                 {ui('ui_dreams_processing_note', 'Please do not close the window, your message is being prepared...')}
               </p>
             </div>
@@ -261,7 +257,7 @@ export default function DreamHub() {
           >
              <div className="text-center space-y-4">
               <span className="text-xs font-bold tracking-[0.3em] text-brand-primary uppercase opacity-60">{ui('ui_dreams_result_eyebrow', 'Subconscious Reflection of Your Dream')}</span>
-              <h2 className={`${cinzel.className} text-5xl md:text-7xl text-foreground`}>{ui('ui_dreams_result_title', 'Dream Analysis')}</h2>
+              <h2 className="font-display text-5xl md:text-7xl text-foreground">{ui('ui_dreams_result_title', 'Dream Analysis')}</h2>
             </div>
 
             <div className="flex flex-wrap justify-center gap-4 md:gap-6">
@@ -291,7 +287,7 @@ export default function DreamHub() {
             <div className="relative">
                <div className="absolute -inset-10 bg-brand-primary/5 rounded-[5rem] blur-[100px] pointer-events-none"></div>
                <div className="relative bg-surface/40 backdrop-blur-2xl border border-[var(--gm-text)]/5 rounded-[3rem] p-8 md:p-20 shadow-2xl">
-                  <div className={`${fraunces.className} prose prose-invert max-w-none prose-p:text-muted-foreground prose-p:leading-[1.8] prose-p:text-xl md:prose-p:text-2xl prose-p:mb-10 prose-strong:text-brand-primary prose-strong:font-bold`}>
+                  <div className="font-serif prose prose-invert max-w-none prose-p:text-muted-foreground prose-p:leading-[1.8] prose-p:text-xl md:prose-p:text-2xl prose-p:mb-10 prose-strong:text-brand-primary prose-strong:font-bold">
                     {result.interpretation.split('\n').map((line: string, i: number) => (
                       line.trim() ? <p key={i}>{line}</p> : <div key={i} className="h-4" />
                     ))}
@@ -308,7 +304,7 @@ export default function DreamHub() {
                     </div>
                     <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-8">
                       <div className="space-y-3 text-center md:text-left">
-                        <h4 className={`${cinzel.className} text-2xl text-brand-primary`}>{ui('ui_dreams_tarot_cta_title', 'Today’s Reflection of This Dream')}</h4>
+                        <h4 className="font-display text-2xl text-brand-primary">{ui('ui_dreams_tarot_cta_title', 'Today’s Reflection of This Dream')}</h4>
                         <p className="text-muted-foreground text-lg">
                           {ui('ui_dreams_tarot_cta_desc', 'Draw one tarot card to carry the energy of your dream into today; cards often reflect the same theme.')}
                         </p>
