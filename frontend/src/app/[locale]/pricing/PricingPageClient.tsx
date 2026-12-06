@@ -92,12 +92,12 @@ function featureHas(plan: SubscriptionPlanPublicUi | null, key: string): boolean
 function toMoney(valueMinor: number, currency: string, locale: Locale) {
   const value = valueMinor / 100;
   if (!Number.isFinite(value)) return `${valueMinor} ${currency}`;
-  const fallbackLocale = locale === 'tr' ? 'tr-TR' : 'en-US';
+  const fallbackLocale = locale === 'tr' ? 'tr-TR' : locale === 'de' ? 'de-DE' : 'en-US';
   return new Intl.NumberFormat(fallbackLocale, {
     style: 'currency',
     currency: String(currency || 'TRY'),
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
+    minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
+    maximumFractionDigits: 2,
   }).format(value);
 }
 
