@@ -2,6 +2,7 @@ import ContactPage from '@/components/containers/contact/ContactPage';
 import PageContainer from '@/components/common/PageContainer';
 import { fetchSetting } from '@/i18n/server';
 import { safeJson, safeStr } from '@/integrations/shared';
+import JsonLd from '@/seo/JsonLd';
 import PageFaqSection from '@/components/seo/PageFaqSection';
 import { toLocalizedPublicPath, type PublicLocale } from '@/i18n/localizedRoutes';
 
@@ -28,10 +29,10 @@ const COPY = {
     h1: 'İletişim ve Destek',
     legalName: 'Ticari Unvan', address: 'Adres', phone: 'Telefon', email: 'E-posta', taxNo: 'Vergi No',
     helpTitle: 'Size nasıl yardımcı olabiliriz?',
-    helpIntro: 'Mesajınızı doğru konu başlığıyla gönderirseniz ekibimiz talebinizi daha hızlı ilgili kişiye yönlendirir. Sık sorulan konular için aşağıdaki sayfalar çoğu sorunun cevabını içerir.',
+    helpIntro: 'Mesajınızı doğru konu başlığıyla gönderirseniz ekibimiz talebinizi daha hızlı ilgili kişiye yönlendirir. Randevu ya da sipariş numaranız varsa mesajınıza ekleyin.',
     topics: [
       { title: 'Randevu ve seanslar', body: 'Danışman profillerini uzmanlık, dil, fiyat ve müsaitliğe göre karşılaştırıp anlık ya da planlı seans alabilirsiniz.', linkLabel: 'Danışmanları incele', path: '/consultants' },
-      { title: 'Ödeme ve ücretler', body: 'Kart ödemeleri Stripe Checkout ile alınır; kart bilgileriniz GoldMoodAstro sunucularında saklanmaz. Seans ve üyelik ücretleri fiyatlandırma sayfasında açıkça listelenir.', linkLabel: 'Fiyatlandırmayı gör', path: '/pricing' },
+      { title: 'Ödeme ve ücretler', body: 'Kart ödemeleri Stripe Checkout ile alınır; kart bilgileriniz GoldMoodAstro sunucularında saklanmaz. Seans ücretini danışmanın hizmet sayfasında, abonelik ücretlerini fiyatlandırma sayfasında görebilirsiniz.', linkLabel: 'Fiyatlandırmayı gör', path: '/pricing' },
       { title: 'Danışman başvurusu', body: 'Astroloji, tarot, numeroloji veya ruhsal rehberlik alanında danışmanlık veriyorsanız başvuru formuyla profilinizi oluşturup onaya gönderebilirsiniz.', linkLabel: 'Danışman ol', path: '/become-consultant' },
       { title: 'İçerik ve editoryal sorular', body: 'Blog ve rehber içeriklerimizin nasıl hazırlandığını, hangi konuların kapsam dışında kaldığını editör politikamızda bulabilirsiniz.', linkLabel: 'Editör politikası', path: '/editorial-policy' },
     ],
@@ -47,10 +48,10 @@ const COPY = {
     h1: 'Contact and Support',
     legalName: 'Legal name', address: 'Address', phone: 'Phone', email: 'Email', taxNo: 'Tax ID',
     helpTitle: 'How can we help?',
-    helpIntro: 'Choosing the right topic helps our team route your message to the right person faster. The pages below answer most common questions.',
+    helpIntro: 'Choosing the right topic helps our team route your message to the right person faster. Include your booking or order number if you have one.',
     topics: [
       { title: 'Bookings and sessions', body: 'Compare consultant profiles by expertise, language, price and availability, then book an instant or scheduled session.', linkLabel: 'Browse consultants', path: '/consultants' },
-      { title: 'Payments and pricing', body: 'Card payments are processed by Stripe Checkout; your card details are not stored on GoldMoodAstro servers. Session and membership prices are listed on the pricing page.', linkLabel: 'See pricing', path: '/pricing' },
+      { title: 'Payments and pricing', body: 'Card payments are processed by Stripe Checkout; your card details are not stored on GoldMoodAstro servers. See session prices in the consultant’s service listing and subscription prices on the pricing page.', linkLabel: 'See pricing', path: '/pricing' },
       { title: 'Consultant applications', body: 'If you offer astrology, tarot, numerology or spiritual guidance sessions, you can create a profile with the application form and submit it for review.', linkLabel: 'Become a consultant', path: '/become-consultant' },
       { title: 'Content and editorial questions', body: 'Our editorial policy explains how blog and guide content is prepared and which topics are out of scope.', linkLabel: 'Editorial policy', path: '/editorial-policy' },
     ],
@@ -66,10 +67,10 @@ const COPY = {
     h1: 'Kontakt und Support',
     legalName: 'Firmenname', address: 'Adresse', phone: 'Telefon', email: 'E-Mail', taxNo: 'Steuernummer',
     helpTitle: 'Wie können wir helfen?',
-    helpIntro: 'Mit dem passenden Thema leitet unser Team Ihre Nachricht schneller an die richtige Person weiter. Die folgenden Seiten beantworten die häufigsten Fragen.',
+    helpIntro: 'Mit dem passenden Thema leitet unser Team Ihre Nachricht schneller an die richtige Person weiter. Geben Sie Ihre Buchungs- oder Bestellnummer an, falls vorhanden.',
     topics: [
       { title: 'Termine und Sitzungen', body: 'Vergleichen Sie Beraterprofile nach Fachgebiet, Sprache, Preis und Verfügbarkeit und buchen Sie eine sofortige oder geplante Sitzung.', linkLabel: 'Berater ansehen', path: '/consultants' },
-      { title: 'Zahlung und Preise', body: 'Kartenzahlungen werden über Stripe Checkout abgewickelt; Ihre Kartendaten werden nicht auf GoldMoodAstro-Servern gespeichert. Sitzungs- und Mitgliedspreise stehen auf der Preisseite.', linkLabel: 'Preise ansehen', path: '/pricing' },
+      { title: 'Zahlung und Preise', body: 'Kartenzahlungen werden über Stripe Checkout abgewickelt; Ihre Kartendaten werden nicht auf GoldMoodAstro-Servern gespeichert. Sitzungspreise stehen beim jeweiligen Angebot, Abopreise auf der Preisseite.', linkLabel: 'Preise ansehen', path: '/pricing' },
       { title: 'Bewerbung als Berater', body: 'Wenn Sie Astrologie, Tarot, Numerologie oder spirituelle Begleitung anbieten, können Sie mit dem Bewerbungsformular ein Profil anlegen und zur Prüfung einreichen.', linkLabel: 'Berater werden', path: '/become-consultant' },
       { title: 'Inhalte und Redaktion', body: 'Unsere Redaktionsrichtlinie erklärt, wie Blog- und Ratgeberinhalte entstehen und welche Themen ausgeschlossen sind.', linkLabel: 'Redaktionsrichtlinie', path: '/editorial-policy' },
     ],
@@ -98,8 +99,20 @@ export default async function ContactRoutePage({ params }: { params: Promise<{ l
   const t = COPY[lc];
   const href = (path: string) => `/${lc}${toLocalizedPublicPath(lc, path)}`;
 
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://goldmoodastro.com').replace(/\/$/, '');
+  const url = `${siteUrl}${href('/contact')}`;
+
   return (
     <PageContainer pad="large">
+      <JsonLd id="contact-page-schema" data={{
+        '@context': 'https://schema.org',
+        '@type': 'ContactPage',
+        '@id': `${url}#webpage`,
+        url,
+        name: t.h1,
+        inLanguage: lc,
+        mainEntity: { '@id': `${siteUrl}/#org` },
+      }} />
       <section className="mb-12 rounded-[2rem] border border-(--gm-border-soft) bg-(--gm-surface) p-6 md:p-8 shadow-(--gm-shadow-soft)">
         <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-(--gm-gold-dim)">
           {t.eyebrow}

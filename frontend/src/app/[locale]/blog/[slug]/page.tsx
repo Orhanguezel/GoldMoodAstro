@@ -113,6 +113,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     },
     twitter: {
       ...(base.twitter || {}),
+      title: pageTitle,
+      ...(pageDescription ? { description: pageDescription } : {}),
       ...(imageAbs ? { images: [imageAbs] } : {}),
     },
   };
@@ -249,9 +251,9 @@ export default async function BlogDetailsPage({ params }: PageProps) {
             headline: title,
             description,
             image: image ? absUrlJoin(siteUrl, image) : undefined,
-            datePublished: page?.created_at || '2026-04-30T00:00:00.000Z',
-            dateModified: page?.updated_at || page?.created_at || '2026-04-30T00:00:00.000Z',
-            author: { name: authorName, url: authorUrl },
+            datePublished: page?.created_at ?? undefined,
+            dateModified: page?.updated_at ?? page?.created_at ?? undefined,
+            author: { type: author ? 'Person' : 'Organization', name: authorName, url: authorUrl },
             publisherId: `${siteUrl}/#org`,
             url: pageUrl,
             speakableSelectors: ['h1', '[data-speakable]'],

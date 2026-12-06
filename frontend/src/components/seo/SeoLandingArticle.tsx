@@ -21,7 +21,15 @@ function editorialCopy(locale: string) {
   return { name: 'GoldMoodAstro Editorial Team', authorLabel: 'Content Author', reviewed: 'Last reviewed: September 21, 2026', policy: 'Editorial policy', method: 'Methodology' };
 }
 
-export default async function SeoLandingArticle({ type, locale }: { type: LandingKey; locale: string }) {
+export default async function SeoLandingArticle({
+  type,
+  locale,
+  includeArticleSchema = true,
+}: {
+  type: LandingKey;
+  locale: string;
+  includeArticleSchema?: boolean;
+}) {
   const fallback = getLanding(type, locale);
   const page = await fetchCustomPagePublicByLandingKey({ landingKey: type, locale });
   const hasDbContent = Boolean(page?.content_html?.trim());
@@ -43,30 +51,30 @@ export default async function SeoLandingArticle({ type, locale }: { type: Landin
   const image = data.image.startsWith('http') ? data.image : `${siteUrl}${data.image}`;
   const editorial = editorialCopy(locale);
 
+  const articleNodes = includeArticleSchema
+    ? [
+        breadcrumbSchema([
+          { name: 'GoldMoodAstro', item: `${siteUrl}/${locale}` },
+          { name: data.title, item: pageUrl },
+        ]),
+        articleSchema({
+          headline: data.title,
+          description: data.description,
+          image,
+          datePublished: '2026-07-02T00:00:00.000Z',
+          dateModified: REVIEW_DATE,
+          author: { type: 'Organization', name: editorial.name, url: aboutUrl },
+          publisherId: `${siteUrl}/#org`,
+          url: pageUrl,
+          speakableSelectors: ['h1', '[data-speakable]'],
+          inLanguage: locale,
+        }),
+      ]
+    : [];
+
   return (
     <>
-      <JsonLd
-        id={`${type}-seo-schema`}
-        data={graph([
-          breadcrumbSchema([
-            { name: 'GoldMoodAstro', item: `${siteUrl}/${locale}` },
-            { name: data.title, item: pageUrl },
-          ]),
-          articleSchema({
-            headline: data.title,
-            description: data.description,
-            image,
-            datePublished: '2026-07-02T00:00:00.000Z',
-            dateModified: REVIEW_DATE,
-            author: { name: editorial.name, url: aboutUrl },
-            publisherId: `${siteUrl}/#org`,
-            url: pageUrl,
-            speakableSelectors: ['h1', '[data-speakable]'],
-            inLanguage: locale,
-          }),
-          faqSchema(data.faq),
-        ])}
-      />
+      <JsonLd id={`${type}-seo-schema`} data={graph([...articleNodes, faqSchema(data.faq)])} />
       {hasDbContent ? (
         <article
           className="prose prose-invert prose-brand mx-auto max-w-[var(--gm-w-content)]"

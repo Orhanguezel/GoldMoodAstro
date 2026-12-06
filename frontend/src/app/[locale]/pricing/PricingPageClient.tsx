@@ -16,69 +16,6 @@ import PageContainer from '@/components/common/PageContainer';
 
 type Locale = 'tr' | 'en' | string;
 
-const FALLBACK_PLANS: SubscriptionPlanPublicUi[] = [
-  {
-    id: 'fallback-free',
-    code: 'free',
-    name_tr: 'Ücretsiz',
-    name_en: 'Free',
-    description_tr: 'Günlük yorum ve temel doğum haritası.',
-    description_en: 'Start using core features of the platform.',
-    price_minor: 0,
-    currency: 'TRY',
-    period: 'monthly',
-    trial_days: 0,
-    is_active: 1,
-    display_order: 0,
-    features: ['daily_reading_basic', 'birth_chart_basic'],
-  },
-  {
-    id: 'fallback-monthly',
-    code: 'monthly',
-    name_tr: 'Aylık',
-    name_en: 'Monthly',
-    description_tr: 'Sınırsız AI yorum, sinastri, transit takvimi.',
-    description_en: 'Unlimited AI readings and premium consultant tools.',
-    price_minor: 14900,
-    currency: 'TRY',
-    period: 'monthly',
-    trial_days: 7,
-    is_active: 1,
-    display_order: 1,
-    features: [
-      'daily_reading_premium',
-      'birth_chart_basic',
-      'synastry',
-      'transit_calendar',
-      'priority_support',
-      'video_session_premium',
-    ],
-  },
-  {
-    id: 'fallback-yearly',
-    code: 'yearly',
-    name_tr: 'Yıllık',
-    name_en: 'Yearly',
-    description_tr: 'Aylık tüm özellikler + yıllık fiyat avantajı.',
-    description_en: 'Premium access with yearly pricing advantage.',
-    price_minor: 149900,
-    currency: 'TRY',
-    period: 'yearly',
-    trial_days: 14,
-    is_active: 1,
-    display_order: 2,
-    features: [
-      'daily_reading_premium',
-      'birth_chart_basic',
-      'synastry',
-      'transit_calendar',
-      'priority_support',
-      'video_session_premium',
-      'yearly_review',
-    ],
-  },
-];
-
 const featureCopy = {
   tr: {
     daily: 'Günlük Yorum',
@@ -96,7 +33,6 @@ const featureCopy = {
     ad: 'Reklamsız',
     ad_desc: 'Tanıtım öğeleri olmadan temiz deneyim',
     audio_quality: 'Gürültü filtreli ses kalitesi',
-    audio_cost: 'Daha uygun maliyetli seans',
     audio_nocam: 'Kamera kullanımı yok',
     video_face: 'Yüz ifadesi ve göz teması',
     video_rich: 'Derinlikli yorum için daha zengin iletişim',
@@ -117,7 +53,6 @@ const featureCopy = {
     ad: 'Werbefrei',
     ad_desc: 'Sauberes Erlebnis ohne Werbeelemente',
     audio_quality: 'Rauschgefilterte Tonqualität',
-    audio_cost: 'Günstigere Sitzung',
     audio_nocam: 'Keine Kameranutzung',
     video_face: 'Mimik und Blickkontakt',
     video_rich: 'Reichere Kommunikation für tiefere Deutung',
@@ -138,7 +73,6 @@ const featureCopy = {
     ad: 'Ad-free',
     ad_desc: 'Cleaner experience without promotional clutter',
     audio_quality: 'Noise-filtered audio quality',
-    audio_cost: 'Lower-cost sessions',
     audio_nocam: 'No camera usage',
     video_face: 'Facial expression and eye contact',
     video_rich: 'Richer communication for in-depth reading',
@@ -155,32 +89,6 @@ function featureHas(plan: SubscriptionPlanPublicUi | null, key: string): boolean
   return features.includes(key);
 }
 
-function isPremiumPlan(plan: SubscriptionPlanPublicUi | null): boolean {
-  return !!plan && plan.code !== 'free';
-}
-
-const REQUIRED_PLAN_CODES: SubscriptionPlanPublicUi['code'][] = ['free', 'monthly', 'yearly'];
-
-function normalizePlanSet(plans?: SubscriptionPlanPublicUi[] | null): SubscriptionPlanPublicUi[] {
-  const merged = new Map<string, SubscriptionPlanPublicUi>();
-
-  for (const fallbackPlan of FALLBACK_PLANS) {
-    merged.set(fallbackPlan.code, { ...fallbackPlan });
-  }
-
-  if (Array.isArray(plans)) {
-    for (const plan of plans) {
-      if (!plan?.code) continue;
-      merged.set(plan.code, {
-        ...merged.get(plan.code),
-        ...plan,
-      } as SubscriptionPlanPublicUi);
-    }
-  }
-
-  return REQUIRED_PLAN_CODES.map((code) => merged.get(code) ?? FALLBACK_PLANS[0]!);
-}
-
 function toMoney(valueMinor: number, currency: string, locale: Locale) {
   const value = valueMinor / 100;
   if (!Number.isFinite(value)) return `${valueMinor} ${currency}`;
@@ -193,14 +101,13 @@ function toMoney(valueMinor: number, currency: string, locale: Locale) {
   }).format(value);
 }
 
-const VOICE_RATE_TRY = 250;
-const VIDEO_RATE_TRY = 350;
 
 type Props = {
   locale: Locale;
+  initialPlans: SubscriptionPlanPublicUi[] | null;
 };
 
-export default function PricingPageClient({ locale = 'tr' }: Props) {
+export default function PricingPageClient({ locale = 'tr', initialPlans }: Props) {
   const { data: plans, isLoading, isError, isFetching } = useListSubscriptionPlansQuery(undefined, {
     pollingInterval: 0,
   });
@@ -209,29 +116,17 @@ export default function PricingPageClient({ locale = 'tr' }: Props) {
   const [couponError, setCouponError] = useState('');
   const [appliedCampaign, setAppliedCampaign] = useState<Partial<Campaign> | null>(null);
 
-  const sortedPlans = useMemo(() => {
-    const source = normalizePlanSet(plans);
-    return [...source].sort((a, b) => a.display_order - b.display_order);
-  }, [plans]);
-
-  const freePlan = sortedPlans.find((plan) => plan.code === 'free') ?? sortedPlans[0] ?? null;
-  const monthlyPlan = sortedPlans.find((plan) => plan.code === 'monthly') ?? sortedPlans[1] ?? null;
-  const yearlyPlan = sortedPlans.find((plan) => plan.code === 'yearly') ?? sortedPlans[2] ?? null;
-  const activeMonth = monthlyPlan;
-  const activeYear = yearlyPlan;
-  const planToShow = activeMonth ?? freePlan;
-
-  const getPlanLabel = (plan: SubscriptionPlanPublicUi | null, fallback: string) => {
-    if (!plan) return fallback;
-    return locale === 'tr' ? plan.name_tr || plan.name_en || fallback : plan.name_en || plan.name_tr || fallback;
-  };
+  const sortedPlans = useMemo(
+    () => [...(plans ?? initialPlans ?? [])].sort((a, b) => a.display_order - b.display_order),
+    [plans, initialPlans],
+  );
 
   const copy = locale === 'tr'
     ? {
-        title: 'Fiyatlar ve Hizmet Paketleri',
+        title: 'Abonelik ve Seans Fiyatları',
         subtitle: 'Sesli ve görüntülü danışmanlık için net karşılaştırma',
         lead:
-          'Her aşama için şeffaf fiyatlandırma. Ücretsiz başlayın, premium danışmanlık özelliklerine ihtiyaç duyduğunuzda yükseltin.',
+          'Abonelik planlarını aşağıda karşılaştırabilirsiniz. Sesli ve görüntülü danışmanlık ayrı ücretlendirilir. Seansın güncel ücreti ve süresi danışmanın hizmet sayfasında görünür.',
         footerInfo:
           'İstediğiniz zaman iptal edebilirsiniz. İptal süreci bilinçli olarak basit ve nettir.',
         transparencyTitle: 'Şeffaf Fiyatlandırma',
@@ -243,18 +138,13 @@ export default function PricingPageClient({ locale = 'tr' }: Props) {
         cancellationPolicy: 'İptal Politikası',
         kvkk: 'Gizlilik',
         returnPolicy: 'İade Politikası',
-        perMinuteVoice: `Sesli: ${VOICE_RATE_TRY}₺ / 15 dk`,
-        perMinuteVideo: `Görüntülü: ${VIDEO_RATE_TRY}₺ / 15 dk`,
+        voiceTitle: 'Sesli seans',
+        videoTitle: 'Görüntülü seans',
         modeHeadline: 'Sesli ve Görüntülü Danışmanlık',
-        modeLead: 'Tüm kullanıcılar sesli görüşme yapabilir. Görüntülü görüşmeler premium planlara dahildir.',
+        modeLead: 'Seans türü ve seçenekler danışmanın sunduğu hizmete bağlıdır. Ücreti danışman profilinde, toplamı ödeme adımında görebilirsiniz.',
         freeLabel: 'Ücretsiz',
-        premiumLabel: 'Premium',
         noCard: 'Başlamak için kart gerekmez',
-        periodMonthly: 'ay',
-        periodYearly: 'yıl',
-        trialText: (days: number) => `${days} gün deneme`,
-        audioTitle: 'Sesli Seans (Standart)',
-        videoTitle: 'Görüntülü Seans (Premium)',
+        premiumLabel: 'Premium',
         cta: 'Hemen Başla',
         cta2: 'Danışman Bul',
         couponTitle: 'Kupon kodunuz mu var?',
@@ -266,14 +156,15 @@ export default function PricingPageClient({ locale = 'tr' }: Props) {
         featureHeader: 'Özellik',
         seePolicy: 'Politika detaylarını gör',
         loadingPlans: 'Fiyat planları güncelleniyor...',
-        fallbackPlans: 'Planlar yüklenemedi; yedek fiyatlandırma gösteriliyor.',
+        unavailablePlans: 'Güncel abonelik fiyatları şu anda alınamadı. Daha sonra tekrar kontrol edin.',
+        emptyPlans: 'Şu anda listelenen abonelik planı yok.',
       }
     : locale === 'de'
     ? {
-        title: 'Preise',
+        title: 'Abo- und Sitzungspreise',
         subtitle: 'Klarer Vergleich für Sprach- und Videoberatung',
         lead:
-          'Transparente Preise für jede Phase. Kostenlos starten und bei Bedarf auf Premium-Funktionen upgraden.',
+          'Hier können Sie Abos vergleichen. Sprach- und Videositzungen werden separat berechnet. Preis und Dauer stehen beim jeweiligen Angebot.',
         footerInfo:
           'Sie können jederzeit kündigen. Die Kündigung ist bewusst einfach und klar gestaltet.',
         transparencyTitle: 'Transparente Preise',
@@ -285,18 +176,13 @@ export default function PricingPageClient({ locale = 'tr' }: Props) {
         cancellationPolicy: 'Kündigungsrichtlinie',
         kvkk: 'Datenschutz',
         returnPolicy: 'Erstattungsrichtlinie',
-        perMinuteVoice: `Sprache: ${VOICE_RATE_TRY}₺ / 15 Min`,
-        perMinuteVideo: `Video: ${VIDEO_RATE_TRY}₺ / 15 Min`,
+        voiceTitle: 'Sprachsitzung',
+        videoTitle: 'Videositzung',
         modeHeadline: 'Sprach- vs. Videoberatung',
-        modeLead: 'Alle Nutzer können Sprachsitzungen nutzen. Videositzungen sind in Premium-Plänen enthalten.',
+        modeLead: 'Das Angebot der beratenden Person bestimmt die verfügbaren Sitzungsarten. Der Preis steht im Profil und der Gesamtbetrag an der Kasse.',
         freeLabel: 'Kostenlos',
-        premiumLabel: 'Premium',
         noCard: 'Zum Start ist keine Karte nötig',
-        periodMonthly: 'Monat',
-        periodYearly: 'Jahr',
-        trialText: (days: number) => `${days} Tage Testphase`,
-        audioTitle: 'Audio-Sitzung (Standard)',
-        videoTitle: 'Video-Sitzung (Premium)',
+        premiumLabel: 'Premium',
         cta: 'Jetzt starten',
         cta2: 'Berater finden',
         couponTitle: 'Haben Sie einen Gutscheincode?',
@@ -308,12 +194,13 @@ export default function PricingPageClient({ locale = 'tr' }: Props) {
         featureHeader: 'Funktion',
         seePolicy: 'Richtliniendetails ansehen',
         loadingPlans: 'Preispläne werden aktualisiert...',
-        fallbackPlans: 'Pläne konnten nicht geladen werden; Ersatzpreise werden angezeigt.',
+        unavailablePlans: 'Die aktuellen Abopreise konnten nicht geladen werden. Bitte versuchen Sie es später erneut.',
+        emptyPlans: 'Zurzeit sind keine Abos verfügbar.',
       }
     : {
-        title: 'Pricing',
+        title: 'Subscription and Session Pricing',
         subtitle: 'Clear comparison for voice vs video consultations',
-        lead: 'Transparent pricing for every stage. Start free, then upgrade when you need premium consultation features.',
+        lead: 'Compare subscriptions below. Voice and video consultations are billed separately. The service listing shows the current session price and duration.',
         footerInfo:
           'You can cancel anytime — cancellation is intentionally simple and clear.',
         transparencyTitle: 'Transparent Pricing',
@@ -325,18 +212,13 @@ export default function PricingPageClient({ locale = 'tr' }: Props) {
         cancellationPolicy: 'Cancellation Policy',
         kvkk: 'Privacy',
         returnPolicy: 'Refund Policy',
-        perMinuteVoice: `Voice: ${VOICE_RATE_TRY}₺ / 15 min`,
-        perMinuteVideo: `Video: ${VIDEO_RATE_TRY}₺ / 15 min`,
+        voiceTitle: 'Voice session',
+        videoTitle: 'Video session',
         modeHeadline: 'Voice vs Video Consultation',
-        modeLead: 'All users can use voice sessions. Video sessions are included with premium plans.',
+        modeLead: 'Available session types depend on the consultant’s services. The profile shows the session price, and checkout shows the total.',
         freeLabel: 'Free',
-        premiumLabel: 'Premium',
         noCard: 'No card required to start',
-        periodMonthly: 'month',
-        periodYearly: 'year',
-        trialText: (days: number) => `${days} day trial`,
-        audioTitle: 'Audio Session (Standard)',
-        videoTitle: 'Video Session (Premium)',
+        premiumLabel: 'Premium',
         cta: 'Start Now',
         cta2: 'Find a Consultant',
         couponTitle: 'Have a coupon code?',
@@ -348,7 +230,8 @@ export default function PricingPageClient({ locale = 'tr' }: Props) {
         featureHeader: 'Feature',
         seePolicy: 'See policy details',
         loadingPlans: 'Pricing plans are being updated...',
-        fallbackPlans: 'Could not load plans; showing fallback pricing.',
+        unavailablePlans: 'Current subscription prices could not be loaded. Please try again later.',
+        emptyPlans: 'No subscriptions are currently listed.',
       };
 
   const applyCoupon = async () => {
@@ -372,10 +255,6 @@ export default function PricingPageClient({ locale = 'tr' }: Props) {
       included: true,
     },
     {
-      text: fc.audio_cost,
-      included: true,
-    },
-    {
       text: fc.audio_nocam,
       included: true,
     },
@@ -390,70 +269,18 @@ export default function PricingPageClient({ locale = 'tr' }: Props) {
       text: fc.video_rich,
       included: true,
     },
-    {
-      text: `${copy.perMinuteVideo} (Premium plan)`,
-      included: true,
-    },
   ];
 
   const featureMatrix = [
-    {
-      key: 'daily',
-      feature: fc.daily,
-      desc: fc.daily_desc,
-      freeValue: featureHas(freePlan, 'daily_reading_basic') || isPremiumPlan(freePlan),
-      premiumValue: true,
-      valueLabel: fc.daily,
-    },
-    {
-      key: 'chart',
-      feature: fc.chart,
-      desc: fc.chart_desc,
-      freeValue: featureHas(freePlan, 'birth_chart_basic'),
-      premiumValue: true,
-      valueLabel: fc.chart,
-    },
-    {
-      key: 'synastry',
-      feature: fc.synastry,
-      desc: fc.synastry_desc,
-      freeValue: featureHas(freePlan, 'synastry'),
-      premiumValue: featureHas(monthlyPlan, 'synastry') || featureHas(yearlyPlan, 'synastry'),
-      valueLabel: fc.synastry,
-    },
-    {
-      key: 'transit',
-      feature: fc.transit,
-      desc: fc.transit_desc,
-      freeValue: featureHas(freePlan, 'transit_calendar'),
-      premiumValue: featureHas(monthlyPlan, 'transit_calendar') || featureHas(yearlyPlan, 'transit_calendar'),
-      valueLabel: fc.transit,
-    },
-    {
-      key: 'support',
-      feature: fc.support,
-      desc: fc.support_desc,
-      freeValue: false,
-      premiumValue: featureHas(monthlyPlan, 'priority_support') || featureHas(yearlyPlan, 'priority_support'),
-      valueLabel: fc.support,
-    },
-    {
-      key: 'video',
-      feature: fc.video,
-      desc: fc.video_desc,
-      freeValue: false,
-      premiumValue: true,
-      valueLabel: fc.video,
-    },
-    {
-      key: 'ad',
-      feature: fc.ad,
-      desc: fc.ad_desc,
-      freeValue: false,
-      premiumValue: featureHas(monthlyPlan, 'ad_free') || featureHas(yearlyPlan, 'ad_free'),
-      valueLabel: fc.ad,
-    },
+    { feature: fc.daily, desc: fc.daily_desc, keys: ['daily_reading_basic', 'daily_reading_premium'] },
+    { feature: fc.chart, desc: fc.chart_desc, keys: ['birth_chart_basic'] },
+    { feature: fc.synastry, desc: fc.synastry_desc, keys: ['synastry'] },
+    { feature: fc.transit, desc: fc.transit_desc, keys: ['transit_calendar'] },
+    { feature: fc.support, desc: fc.support_desc, keys: ['priority_support'] },
+    { feature: fc.ad, desc: fc.ad_desc, keys: ['ad_free'] },
   ];
+  const planLabel = (plan: SubscriptionPlanPublicUi) =>
+    (locale === 'tr' ? plan.name_tr : plan.name_en) || plan.name_tr || plan.code;
 
   return (
     <PageContainer className="bg-(--gm-bg) text-(--gm-text)" verticalPadding="large">
@@ -478,14 +305,21 @@ export default function PricingPageClient({ locale = 'tr' }: Props) {
 
         <section className="grid md:grid-cols-3 gap-6">
           {sortedPlans.map((plan) => {
-            const name = locale === 'tr' ? plan.name_tr : plan.name_en;
+            const name = planLabel(plan);
             const description = locale === 'tr' ? plan.description_tr : plan.description_en;
             const price = toMoney(plan.price_minor, plan.currency, locale);
-            const periodLabel = plan.period === 'yearly' ? copy.periodYearly : copy.periodMonthly;
+            const periodLabel = locale === 'tr'
+              ? { monthly: 'ay', yearly: 'yıl', lifetime: 'tek sefer' }[plan.period]
+              : locale === 'de'
+              ? { monthly: 'Monat', yearly: 'Jahr', lifetime: 'einmalig' }[plan.period]
+              : { monthly: 'month', yearly: 'year', lifetime: 'one time' }[plan.period];
 
             const isHighlighted = plan.code === 'monthly' || plan.code === 'yearly';
             const badgeLabel = plan.code === 'free' ? copy.freeLabel : copy.premiumLabel;
-            const trialText = plan.trial_days > 0 ? copy.trialText(plan.trial_days) : null;
+            const trialText = plan.trial_days > 0
+              ? locale === 'tr' ? `${plan.trial_days} gün deneme`
+                : locale === 'de' ? `${plan.trial_days} Tage Testphase` : `${plan.trial_days}-day trial`
+              : null;
 
             return (
               <article
@@ -506,9 +340,7 @@ export default function PricingPageClient({ locale = 'tr' }: Props) {
                       {plan.price_minor === 0 ? copy.freeLabel : price}
                     </p>
                     <p className="mt-1 text-xs text-(--gm-text-muted)">
-                      {plan.code === 'free'
-                        ? copy.noCard
-                        : `${plan.price_minor === 0 ? '' : ` / ${periodLabel}`}${trialText ? ` · ${trialText}` : ''}`}
+                      {plan.code === 'free' ? copy.noCard : [plan.price_minor > 0 && periodLabel ? `/ ${periodLabel}` : '', trialText].filter(Boolean).join(' · ')}
                     </p>
                   </div>
                 </div>
@@ -520,10 +352,6 @@ export default function PricingPageClient({ locale = 'tr' }: Props) {
                       label: fc.chart,
                     },
                     {
-                      key: 'video',
-                      label: fc.video,
-                    },
-                    {
                       key: 'support',
                       label: fc.support,
                     },
@@ -531,8 +359,7 @@ export default function PricingPageClient({ locale = 'tr' }: Props) {
                     const isIncluded =
                       (item.key === 'daily' && (featureHas(plan, 'daily_reading_basic') || featureHas(plan, 'daily_reading_premium'))) ||
                       (item.key === 'chart' && featureHas(plan, 'birth_chart_basic')) ||
-                      (item.key === 'video' && isPremiumPlan(plan)) ||
-                      (item.key === 'support' && isPremiumPlan(plan));
+                      (item.key === 'support' && featureHas(plan, 'priority_support'));
                     return (
                       <li key={item.key} className="px-6 py-3 text-sm flex items-center justify-between">
                         <span className="text-(--gm-text-dim)">{item.label}</span>
@@ -596,12 +423,9 @@ export default function PricingPageClient({ locale = 'tr' }: Props) {
               <div className="flex items-center gap-3 mb-4">
                 <Mic className="text-(--gm-gold)" size={20} />
                 <h4 className="font-serif text-xl text-(--gm-text)">
-                  {copy.audioTitle}
+                  {copy.voiceTitle}
                 </h4>
               </div>
-              <p className="text-(--gm-text-dim) text-sm mb-3">
-                {copy.perMinuteVoice}
-              </p>
               <ul className="space-y-2 text-sm text-(--gm-text)">
                 {voiceFeatures.map((item) => (
                   <li key={item.text} className="flex gap-2">
@@ -613,18 +437,12 @@ export default function PricingPageClient({ locale = 'tr' }: Props) {
             </article>
 
             <article className="rounded-2xl border border-(--gm-gold) bg-(--gm-bg-deep) p-6 shadow-(--gm-shadow-card) relative">
-              <span className="absolute top-4 right-4 inline-flex items-center px-3 py-1 rounded-full text-[10px] tracking-[0.16em] uppercase bg-(--gm-gold)/15 text-(--gm-gold)">
-                {locale === 'tr' ? 'Premium' : 'Premium'}
-              </span>
               <div className="flex items-center gap-3 mb-4">
                 <Video className="text-(--gm-gold)" size={20} />
                 <h4 className="font-serif text-xl text-(--gm-text)">
                   {copy.videoTitle}
                 </h4>
               </div>
-              <p className="text-(--gm-text-dim) text-sm mb-3">
-                {copy.perMinuteVideo}
-              </p>
               <ul className="space-y-2 text-sm text-(--gm-text)">
                 {videoFeatures.map((item) => (
                   <li key={item.text} className="flex gap-2">
@@ -636,51 +454,39 @@ export default function PricingPageClient({ locale = 'tr' }: Props) {
             </article>
           </div>
 
-          <div className="mt-8 overflow-x-auto">
-            <table className="w-full min-w-[680px] text-sm">
-              <thead>
-                <tr className="text-(--gm-text-muted) border-b border-(--gm-border)">
-                  <th className="py-3 text-left font-medium pr-4">{copy.featureHeader}</th>
-                  <th className="py-3 text-center font-medium px-3">
-                    {getPlanLabel(freePlan, 'Free')}
-                  </th>
-                  <th className="py-3 text-center font-medium px-3">
-                    {getPlanLabel(planToShow, 'Monthly')}
-                  </th>
-                  <th className="py-3 text-center font-medium px-3">
-                    {getPlanLabel(activeYear, 'Yearly')}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {featureMatrix.map((row) => (
-                  <tr key={row.key} className="border-b border-(--gm-border-soft)">
-                    <td className="py-3 pr-4">
-                      <p className="text-(--gm-text)">{row.feature}</p>
-                      <p className="text-xs text-(--gm-text-muted) mt-1">{row.desc}</p>
-                    </td>
-                    <td className="py-3 px-3 text-center text-(--gm-text)">
-                      {row.freeValue ? <Check size={16} className="mx-auto text-(--gm-success)" /> : <span className="text-(--gm-text-muted)">—</span>}
-                    </td>
-                    <td className="py-3 px-3 text-center text-(--gm-text)">
-                      {row.premiumValue ? (
-                        <Check size={16} className="mx-auto text-(--gm-success)" />
-                      ) : (
-                        <span className="text-(--gm-text-muted)">—</span>
-                      )}
-                    </td>
-                    <td className="py-3 px-3 text-center text-(--gm-text)">
-                      {row.premiumValue ? (
-                        <Check size={16} className="mx-auto text-(--gm-success)" />
-                      ) : (
-                        <span className="text-(--gm-text-muted)">—</span>
-                      )}
-                    </td>
+          {sortedPlans.length > 0 && (
+            <div className="mt-8 overflow-x-auto">
+              <table className="w-full min-w-[680px] text-sm">
+                <thead>
+                  <tr className="text-(--gm-text-muted) border-b border-(--gm-border)">
+                    <th scope="col" className="py-3 text-left font-medium pr-4">{copy.featureHeader}</th>
+                    {sortedPlans.map((plan) => (
+                      <th key={plan.id} scope="col" className="py-3 text-center font-medium px-3">{planLabel(plan)}</th>
+                    ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {featureMatrix.map((row) => (
+                    <tr key={row.feature} className="border-b border-(--gm-border-soft)">
+                      <th scope="row" className="py-3 pr-4 text-left font-normal">
+                        <p className="text-(--gm-text)">{row.feature}</p>
+                        <p className="text-xs text-(--gm-text-muted) mt-1">{row.desc}</p>
+                      </th>
+                      {sortedPlans.map((plan) => (
+                        <td key={plan.id} className="py-3 px-3 text-center text-(--gm-text)">
+                          {row.keys.some((key) => featureHas(plan, key)) ? (
+                            <span className="text-(--gm-success)">{CHECK_LABELS.yes}</span>
+                          ) : (
+                            <span className="text-(--gm-text-muted)">{CHECK_LABELS.no}</span>
+                          )}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </section>
 
         <section className="mt-14 rounded-2xl border border-(--gm-border-soft) bg-(--gm-surface)/20 p-6">
@@ -722,10 +528,10 @@ export default function PricingPageClient({ locale = 'tr' }: Props) {
             {copy.loadingPlans}
           </div>
         )}
-        {isError && (
-          <div className="mt-8 text-sm text-(--gm-error)">
-            {copy.fallbackPlans}
-          </div>
+        {!sortedPlans.length && !isLoading && !isFetching && (
+          <p role="status" className="mt-8 text-sm text-(--gm-text-muted)">
+            {isError ? copy.unavailablePlans : copy.emptyPlans}
+          </p>
         )}
       </div>
     </PageContainer>

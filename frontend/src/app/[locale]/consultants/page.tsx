@@ -10,9 +10,9 @@ type Props = {
   params: Promise<{ locale: string }>;
   searchParams?: Promise<{ expertise?: string; topic?: string }>;
 };
-import { buildMetadataFromSeo, fetchSeoObject, fetchSeoPageObject, mergeSeoPageIntoSeo } from '@/seo/server';
+import { buildPageMetadata } from '@/seo/server';
 import { fetchSetting } from '@/i18n/server';
-import { localizedPath, normPath } from '@/integrations/shared';
+import { localizedPath } from '@/integrations/shared';
 import { localizedPageOgUrl, withLocalizedPageOg } from '@/lib/og/pageOgMetadata';
 import PageContainer from '@/components/common/PageContainer';
 import Banner from '@/layout/banner/Breadcrum';
@@ -69,7 +69,7 @@ async function getExpertiseLabels(locale: string): Promise<Record<string, string
 }
 
 function localeFallbackTitle(locale: string) {
-  if (locale === 'tr') return 'Onaylı Astrolog ve Danışmanlar';
+  if (locale === 'tr') return 'Astroloji ve Tarot Danışmanları';
   if (locale === 'de') return 'Geprüfte Astrologen und Berater';
   return 'Verified Astrologers and Consultants';
 }
@@ -106,11 +106,9 @@ async function getConsultantsPageTitle(locale: string) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
-  let seo = await fetchSeoObject(locale);
-  const pageSeo = await fetchSeoPageObject(locale, 'consultants');
-  seo = mergeSeoPageIntoSeo(seo, pageSeo);
-
-  const metadata = await buildMetadataFromSeo(seo, { locale, pathname: normPath('/consultants') });
+  const metadata = await buildPageMetadata({
+    locale, pageKey: 'consultants', pathname: '/consultants', fallback: { title: localeFallbackTitle(locale) },
+  });
   return withLocalizedPageOg(metadata, localizedPageOgUrl(locale, '/consultants'), localeFallbackTitle(locale));
 }
 
@@ -122,15 +120,23 @@ export default async function ConsultantsPage({ params, searchParams }: Props) {
   const topicCfg = topic && topic in FUNNEL_CONFIG ? FUNNEL_CONFIG[topic] : null;
   const initialExpertise = (sp.expertise || topicCfg?.expertise || '').trim();
 
-  const headline = topicCfg
+  const headlineRequest = topicCfg
     ? (locale === 'tr' ? topicCfg.headlineTr : topicCfg.headlineEn)
-    : await getConsultantsPageTitle(locale);
-  const [consultants, expertiseLabels] = await Promise.all([
+    : getConsultantsPageTitle(locale);
+  const [headline, consultants, expertiseLabels] = await Promise.all([
+    headlineRequest,
     getConsultants({ expertise: initialExpertise, limit: 12, locale }),
     getExpertiseLabels(locale),
   ]);
   const listUrl = `${SITE_URL}${localizedPath(locale, '/consultants', 'tr')}`;
   const graphItems = [
+    {
+      '@type': 'CollectionPage',
+      '@id': `${listUrl}#webpage`,
+      url: listUrl,
+      name: headline,
+      inLanguage: locale,
+    },
     breadcrumbSchema([
       { name: 'GoldMoodAstro', item: `${SITE_URL}/${locale}` },
       { name: headline, item: listUrl },
@@ -167,7 +173,7 @@ export default async function ConsultantsPage({ params, searchParams }: Props) {
         />
         {/* 2026-07-20: liste sayfasi 316 kelimeydi; danisman secme rehberi eklendi.
             Liste once, editoryal icerik altinda (diger landing sayfalariyla ayni kalip). */}
-        <SeoLandingArticle type="consultants" locale={locale} />
+        <SeoLandingArticle type="consultants" locale={locale} includeArticleSchema={false} />
       </PageContainer>
     </>
   );

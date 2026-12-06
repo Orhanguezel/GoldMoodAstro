@@ -1,4 +1,5 @@
 import type { Thing } from './jsonld';
+import type { SubscriptionPlanPublicUi } from '@/integrations/rtk/public/subscriptionPlans';
 
 type WebAppInput = {
   siteUrl: string;
@@ -34,54 +35,32 @@ export function webApplicationSchema(input: WebAppInput): Thing {
   };
 }
 
-export function pricingOfferCatalogSchema(siteUrl: string, locale: string): Thing {
-  const url = `${siteUrl}/${locale}/pricing`;
-  const offers = [
-    {
-      name: locale === 'tr' ? 'Ücretsiz Başlangıç' : 'Free Starter',
-      description:
-        locale === 'tr'
-          ? 'Temel günlük yorumlar ve başlangıç seviye astroloji araçları.'
-          : 'Core daily readings and starter astrology tools.',
-      price: 0,
-    },
-    {
-      name: locale === 'tr' ? 'Aylık Premium' : 'Monthly Premium',
-      description:
-        locale === 'tr'
-          ? 'Premium yorumlar, sinastri, transit takibi ve öncelikli destek.'
-          : 'Premium readings, synastry, transit tracking and priority support.',
-      price: 149,
-    },
-    {
-      name: locale === 'tr' ? 'Yıllık Premium' : 'Yearly Premium',
-      description:
-        locale === 'tr'
-          ? 'Yıllık avantajlı premium erişim ve gelişmiş danışmanlık özellikleri.'
-          : 'Yearly premium access with advanced guidance features.',
-      price: 1499,
-    },
-  ];
-
+export function pricingOfferCatalogSchema(
+  url: string,
+  siteUrl: string,
+  locale: string,
+  name: string,
+  plans: SubscriptionPlanPublicUi[],
+): Thing {
   return {
     '@type': 'OfferCatalog',
     '@id': `${url}#offer-catalog`,
-    name: locale === 'tr' ? 'GoldMoodAstro Fiyatlandırma Kataloğu' : 'GoldMoodAstro Pricing Catalog',
+    name,
     url,
-    itemListElement: offers.map((offer) => ({
-      '@type': 'Offer',
-      name: offer.name,
-      description: offer.description,
-      price: offer.price,
-      priceCurrency: 'TRY',
-      availability: 'https://schema.org/InStock',
-      url,
-      itemOffered: {
-        '@type': 'Service',
-        name: offer.name,
-        provider: { '@id': `${siteUrl}/#org` },
-        serviceType: 'Astrology and spiritual consultation',
-      },
-    })),
+    itemListElement: plans.map((plan) => {
+      const planName = (locale === 'tr' ? plan.name_tr : plan.name_en) || plan.name_tr || plan.code;
+      return {
+        '@type': 'Offer',
+        name: planName,
+        price: plan.price_minor / 100,
+        priceCurrency: plan.currency,
+        url,
+        itemOffered: {
+          '@type': 'Service',
+          name: planName,
+          provider: { '@id': `${siteUrl}/#org` },
+        },
+      };
+    }),
   };
 }
