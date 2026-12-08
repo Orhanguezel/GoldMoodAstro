@@ -134,9 +134,9 @@ const Register: React.FC = () => {
       <div className="w-full max-w-md mx-auto bg-(--gm-surface) p-8 md:p-12 rounded-[24px] border border-(--gm-border-soft) shadow-(--gm-shadow-soft) relative z-10">
         
         <div className="text-center mb-8">
-          <h3 className="text-3xl font-serif text-(--gm-text) mb-3">
+          <h1 className="text-3xl font-serif text-(--gm-text) mb-3">
             {ui('register_title', 'Sign Up')}
-          </h3>
+          </h1>
           <p className="text-(--gm-text-dim) leading-relaxed">
             {ui('register_lead_has_account', 'Already have an account?')}{' '}
             <Link
