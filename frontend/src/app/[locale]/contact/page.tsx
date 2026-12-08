@@ -36,6 +36,12 @@ const COPY = {
       { title: 'Danışman başvurusu', body: 'Astroloji, tarot, numeroloji veya ruhsal rehberlik alanında danışmanlık veriyorsanız başvuru formuyla profilinizi oluşturup onaya gönderebilirsiniz.', linkLabel: 'Danışman ol', path: '/become-consultant' },
       { title: 'İçerik ve editoryal sorular', body: 'Blog ve rehber içeriklerimizin nasıl hazırlandığını, hangi konuların kapsam dışında kaldığını editör politikamızda bulabilirsiniz.', linkLabel: 'Editör politikası', path: '/editorial-policy' },
     ],
+    messageGuideTitle: 'Mesajınıza hangi bilgileri eklemelisiniz?',
+    messageGuide: [
+      { topic: 'Randevu', detail: 'Danışmanın adını, size uygun günü ve saat diliminizi yazın. Bir rezervasyonunuz varsa numarasını ve hesabınızda görünen randevu durumunu ekleyin.' },
+      { topic: 'Ödeme', detail: 'Sipariş numarasını, işlem tarihini ve ekrandaki durum metnini paylaşın. Tutarı yazıyorsanız para birimini de belirtin. Mesajınıza kart numarası veya doğrulama kodu eklemeyin.' },
+      { topic: 'Site veya içerik', detail: 'Sorun yaşadığınız sayfanın adresini ve hangi adımda durduğunuzu yazın. Örneğin doğum haritasında yer seçimi açılmadıysa, sayfanın adresi ve kullandığınız cihaz yeterli bir başlangıçtır.' },
+    ],
     faqTitle: 'İletişim Hakkında Sorular',
     faq: [
       { question: 'Hangi konularda destek alabilirim?', answer: 'Hesap, randevu, ödeme, danışman başvurusu ve kurumsal işbirlikleri için iletişim formunu kullanabilirsiniz. Sık sorulan sorular sayfası da birçok konuyu yanıtlar.' },
@@ -55,6 +61,12 @@ const COPY = {
       { title: 'Consultant applications', body: 'If you offer astrology, tarot, numerology or spiritual guidance sessions, you can create a profile with the application form and submit it for review.', linkLabel: 'Become a consultant', path: '/become-consultant' },
       { title: 'Content and editorial questions', body: 'Our editorial policy explains how blog and guide content is prepared and which topics are out of scope.', linkLabel: 'Editorial policy', path: '/editorial-policy' },
     ],
+    messageGuideTitle: 'What should you include in your message?',
+    messageGuide: [
+      { topic: 'Booking', detail: 'Tell us the consultant’s name, your preferred date and your time zone. If you already have a booking, include its reference and the status shown in your account.' },
+      { topic: 'Payment', detail: 'Include the order reference, the transaction date and the status shown on screen. If you mention an amount, include the currency. Leave card numbers and verification codes out of your message.' },
+      { topic: 'Website or content', detail: 'Share the address of the affected page and the step where you got stuck. If you could not open the place selector on the birth chart page, for example, the page address and your device are a good starting point.' },
+    ],
     faqTitle: 'Questions About Contacting Us',
     faq: [
       { question: 'What can I get support with?', answer: 'Use the contact form for account, booking, payment, consultant application and partnership questions. The FAQ page also answers many topics.' },
@@ -73,6 +85,12 @@ const COPY = {
       { title: 'Zahlung und Preise', body: 'Kartenzahlungen werden über Stripe Checkout abgewickelt; Ihre Kartendaten werden nicht auf GoldMoodAstro-Servern gespeichert. Sitzungspreise stehen beim jeweiligen Angebot, Abopreise auf der Preisseite.', linkLabel: 'Preise ansehen', path: '/pricing' },
       { title: 'Bewerbung als Berater', body: 'Wenn Sie Astrologie, Tarot, Numerologie oder spirituelle Begleitung anbieten, können Sie mit dem Bewerbungsformular ein Profil anlegen und zur Prüfung einreichen.', linkLabel: 'Berater werden', path: '/become-consultant' },
       { title: 'Inhalte und Redaktion', body: 'Unsere Redaktionsrichtlinie erklärt, wie Blog- und Ratgeberinhalte entstehen und welche Themen ausgeschlossen sind.', linkLabel: 'Redaktionsrichtlinie', path: '/editorial-policy' },
+    ],
+    messageGuideTitle: 'Welche Angaben helfen bei Ihrer Anfrage?',
+    messageGuide: [
+      { topic: 'Termin', detail: 'Nennen Sie den Namen der beratenden Person, Ihren Wunschtermin und Ihre Zeitzone. Geben Sie bei einer bestehenden Buchung die Buchungsnummer und den Status aus Ihrem Konto an.' },
+      { topic: 'Zahlung', detail: 'Nennen Sie die Bestellnummer, das Transaktionsdatum und die Statusmeldung auf dem Bildschirm. Geben Sie bei Beträgen auch die Währung an. Lassen Sie Kartennummern und Bestätigungscodes aus Ihrer Nachricht heraus.' },
+      { topic: 'Website oder Inhalte', detail: 'Teilen Sie die Adresse der betroffenen Seite und den Schritt mit, an dem Sie nicht weiterkamen. Wenn sich etwa die Ortsauswahl im Geburtshoroskop nicht öffnet, helfen zunächst die Seitenadresse und Ihr Gerät.' },
     ],
     faqTitle: 'Fragen zur Kontaktaufnahme',
     faq: [
@@ -172,6 +190,15 @@ export default async function ContactRoutePage({ params }: { params: Promise<{ l
             </div>
           ))}
         </div>
+        <h3 className="mt-8 font-serif text-lg text-(--gm-text)">{t.messageGuideTitle}</h3>
+        <dl className="mt-3 space-y-3 text-sm leading-6 text-(--gm-text-dim)">
+          {t.messageGuide.map(({ topic, detail }) => (
+            <div key={topic}>
+              <dt className="font-semibold text-(--gm-text)">{topic}</dt>
+              <dd>{detail}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
       <PageFaqSection
         id="contact-faq"
