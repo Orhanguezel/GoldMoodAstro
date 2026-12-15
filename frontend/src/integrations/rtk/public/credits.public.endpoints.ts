@@ -11,7 +11,7 @@ export const creditsPublicApi = baseApi.injectEndpoints({
       transformResponse: (res: any) => res.data,
       providesTags: ['Credits'],
     }),
-    buyCredits: build.mutation<{ checkout_url: string; token: string }, { package_id: string; locale?: string }>({
+    buyCredits: build.mutation<{ checkout_url: string; token: string; order_id: string; provider: 'stripe' | 'shopier'; amount: number; currency: string }, { package_id: string; locale?: string }>({
       query: (body) => ({
         url: '/credits/buy',
         method: 'POST',

@@ -20,7 +20,7 @@
 - [ ] DEP-01 — **Kısmi:** image-picker `~17.0.11`, eksik Bun test tipleri eklendi; repo kilidiyle frozen install ve tam typecheck geçti. ESLint 8 + expo config 57 için SDK54 uyumlu toolchain denemesi ayrı kalıyor; kuralları kapatarak yeşil yapılmadı.
 - [x] QA-01 — **3 Ekim yerel:** 41 test / 101 assertion geçti; tam uygulama typecheck exit 0. Değiştirilen altyapı ve root layout için hedefli ESLint hata sayısı 0. Tam uygulama lint sonucu aşağıda ayrı.
 - [x] PORT-01 — Üç nötr çekirdek dosyası + 20 test HepsiHal `mobile/core` içine taşındı; byte/hash eşitliği kontrol ediliyor. Tam Expo uygulaması taşınmadı. HepsiHal çekirdek test ve typecheck geçti.
-- [ ] QA-02 — Tam mobil lint: **79 hata / 500 uyarı / 33 hata içeren dosya**. Ayrıntı: [dosya ve kural envanteri](mobile/qa/2026-10-03-lint-summary.json). Bunlar tamamlanmadan tüm mobil “temiz” denmeyecek.
+- [x] QA-02 — Başlangıç envanteri **79 hata / 500 uyarı / 33 hata içeren dosya** idi ([eski envanter](mobile/qa/2026-10-03-lint-summary.json)). Devam çalışmasında tam mobil lint **0 hata / 430 uyarı** ile geçti; uyarı temizliği ayrı kaldı.
 
 ## Açık ürün / cihaz / mağaza kapıları
 
@@ -40,14 +40,14 @@ Tek monolit uygulama kopyalanmayacak. Ortak, framework bağımsız TypeScript ç
 
 | Alan | Kaynak dosya / değişiklik | Açık sınır |
 |---|---|---|
-| İstek | `mobile/app/src/lib/core/transport.ts`, `src/lib/api.ts` | Üç eski doğrudan fetch akışı (KYC/upload/horoscope) ortak request facade dışında; sonraki audit |
+| İstek | `mobile/app/src/lib/core/transport.ts`, `src/lib/api.ts` | KYC/upload/horoscope artık ortak timeout ve oturum sınırında; gerçek hesap kabulü açık |
 | Depolama | `src/lib/core/secretStore.ts`, `serialQueue.ts`, `src/lib/storage.ts` | Donanım kilidi/Keychain ve sunucu revoke cihaz testi |
 | Oturum UI | `src/hooks/useAuth.ts` | Ekran/cihaz etkileşim testi; offline UX |
 | Başlangıç | `app/_layout.tsx` | Türetilmiş ready; font hatasında sonsuz splash önlendi; görsel cihaz testi açık |
 | Push | `src/lib/notifications.ts`, `mobile/REQUESTS.md` | iOS bilinçli kapalı; native köprü gerekli |
 | Bağımlılık | root `bun.lock`, mobil `package.json` | Eski `mobile/app/bun.lock` yanlış `tarimiklim-mobile` kimliği taşıyordu; kaldırıldı, Git geçmişinde mevcut |
 
-Kök dışı kullanıcı değişikliklerine, backend/web/admin/shared kodlarına ve canlı süreçlere dokunulmadı. Bağımlılıklar yalnız mobil workspace için kuruldu; lifecycle scriptleri çalıştırılmadı.
+İlk ortak çekirdek çalışmasında kök dışı kullanıcı değişikliklerine, backend/web/admin/shared kodlarına ve canlı süreçlere dokunulmadı. Sonraki GoldMoodAstro mobil devamında TR/EN/DE ortak sözlük ve üretilen `019_ui_mobile_i18n_seed.sql` yalnız mobil metin eşlemesi için güncellendi; canlıya dağıtım yapılmadı. Bağımlılıklar yalnız mobil workspace için kuruldu; lifecycle scriptleri çalıştırılmadı.
 
 ## Öncelikli kalan işler
 
@@ -71,7 +71,22 @@ bun run lint
 node scripts/check-release-readiness.mjs
 ```
 
-Son iki komut **şu an geçmiyor**; yukarıdaki açıklar nedeniyle beklenen ve raporlanan sonuç. Smoke testleri native build veya mağaza kabul kanıtı değildir.
+`bun run lint` artık geçiyor. `check-release-readiness.mjs` iOS servis dosyası ve App Store Connect kimlikleri yüzünden hâlâ başarısız. Smoke testleri native build veya mağaza kabul kanıtı değildir.
+
+## 2026-10-03 GoldMoodAstro mobil devamı
+
+- [x] Web/admin `design_tokens` seed'i mobil fallback snapshot'ına bağlandı; API JSON-string yanıtı ve çevrimdışı cache okuması doğrulandı. `bun run check:theme` ve mobil tema testleri geçti.
+- [x] Ödeme WebView'u Stripe'ın `status=cancelled` dönüşünü eski panel kalıplarıyla da tanıyor; boş URL için açıklama ve dönüş eylemi var. Başka hosttan gelen dönüş durumu kabul edilmiyor.
+- [x] KYC ve depolama multipart yüklemeleri ortak timeout/oturum sınırını kullanıyor; yazma isteği token yenileme sonrası otomatik tekrarlanmıyor. Günlük burç GET aynı istek politikasını kullanıyor.
+- [x] Onboarding, menü, ayarlar, danışman ve içerik ekranları, favori hesap ayrımı ve görüşme yeniden bağlantı/sayaç akışı düzeltildi. Son `bun run check:qa`: TR/EN/DE sözlükte 1.246 anahtar/locale, 50 test / 119 assertion / 0 fail, lint 0 hata / 431 uyarı ve typecheck geçti; 441 eski inline fallback uyarısı açık.
+- [x] Android debug APK (`app:assembleDebug`) derlendi ve emülatörde açıldı. Onboarding → misafir ana sayfa, danışman listesi/profili, harita, günlük rehber, misafir profil ve giriş ekranı görsel olarak doğrulandı. Tema canlı `design_tokens` ile uyumlu; Android alt sekme güvenli alanı düzeltildi. Canlı günlük burç yorum API'si 3 Ekim için 404 dönüyor; kart bunu kullanıcıya anlaşılır biçimde gösteriyor.
+- [x] LiveKit native başlangıç kurulumu kalıcı Expo config plugin ile Android/iOS ön derlemeye eklendi. Android `prebuild` çıktısında çağrı doğrulandı; yeni APK x86_64 emülatör için `BUILD SUCCESSFUL` (7 dk 59 sn) ve açılışta WebRTC modülleri yüklendi. Gerçek iki taraflı görüşme cihaz kabulü açık.
+- [x] LiveKit ses oturumu oda bağlantısından önce başlatılıyor, çıkışta kapatılıyor; hoparlör/ahize düğmesi artık native ses çıkışını seçiyor. Ücretli randevu başarı kararı route fiyatından değil backend `confirmed` durumundan alınıyor; sıfır fiyat önizlemesiyle `pending_payment` atlanamıyor (2 odaklı test). Gerçek iki cihazlı görüşme ve ödeme kabulü açık.
+- [x] Metro gerektirmeyen Android `assembleRelease` önizleme APK'sı arm64-v8a için üretildi (`3accb5c0c3c055316c9c34f74829893f020498c40889d971c4851964ac5d7af2`). Önceki x86_64 APK emülatöre yüklenip Metro kapalıyken ana ekran/canlı veriyle doğrulandı. Fiziksel arm64 cihaz testi ve mağaza imzası açık. Tarot kartı arka görselinin JPEG baytları `.png` uzantılıydı; `.jpg` adına taşınarak AAPT derleme hatası giderildi.
+- [ ] iOS native/push/store kabulü: `GoogleService-Info.plist` ve App Store Connect kimlikleri eksik; iOS APNs→FCM köprüsü/backend sağlayıcı sözleşmesi ve gerçek cihaz teslimi açık.
+- [ ] Randevu kartındaki `Katıl` düğmesi onaylı randevularda saat penceresi dışında da gösteriliyor; token servisi ±15 dakika ve görüşme süresi kuralıyla erişimi reddediyor. Mobilde sunucu saat dilimiyle uyumlu katılım penceresi bilgisi bağlanmalı.
+
+Yukarıdaki önceki QA-02 paragrafı başlangıç envanteridir; güncel 0 lint hatası bu devam çalışmasının sonucudur. 430 uyarı ve gerçek cihaz/mağaza kapıları kapatılmış sayılmaz.
 
 ## Birincil kaynaklar
 

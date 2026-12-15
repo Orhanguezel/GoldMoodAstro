@@ -195,13 +195,6 @@ export default function SynastryScreen() {
   const [reports, setReports] = useState<any[]>([]);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  useEffect(() => {
-    if (user) {
-      fetchInvites();
-      fetchReports();
-    }
-  }, [user]);
-
   const handleShare = async () => {
     if (!result) return;
     try {
@@ -231,6 +224,12 @@ export default function SynastryScreen() {
       logger.error(e);
     }
   };
+
+  useEffect(() => {
+    if (user) {
+      void Promise.resolve().then(() => Promise.all([fetchInvites(), fetchReports()]));
+    }
+  }, [user?.id]);
 
   const handleSearch = async () => {
     if (searchQuery.length < 3) return;
@@ -671,4 +670,3 @@ export default function SynastryScreen() {
     </View>
   );
 }
-

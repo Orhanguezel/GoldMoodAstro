@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useEffect, useRef } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -138,15 +138,19 @@ export default function YildiznameScreen() {
   const [result, setResult] = useState<any>(null);
   const [loadingPhase, setLoadingPhase] = useState(0);
 
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const slideAnim = useRef(new Animated.Value(20)).current;
+  const [fadeAnim] = useState(() => new Animated.Value(0));
+  const [slideAnim] = useState(() => new Animated.Value(20));
 
   useEffect(() => {
-    Animated.parallel([
+    fadeAnim.setValue(0);
+    slideAnim.setValue(20);
+    const animation = Animated.parallel([
       Animated.timing(fadeAnim, { toValue: 1, duration: 500, useNativeDriver: true }),
       Animated.timing(slideAnim, { toValue: 0, duration: 500, useNativeDriver: true })
-    ]).start();
-  }, [step]);
+    ]);
+    animation.start();
+    return () => animation.stop();
+  }, [step, fadeAnim, slideAnim]);
 
   useEffect(() => {
     let interval: ReturnType<typeof setInterval> | undefined;
@@ -402,4 +406,3 @@ export default function YildiznameScreen() {
     </View>
   );
 }
-

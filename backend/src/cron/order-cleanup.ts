@@ -12,6 +12,10 @@ export async function runOrderCleanupSweep() {
     WHERE status IN ('pending', 'processing')
       AND payment_status IN ('unpaid', 'pending')
       AND created_at < (NOW() - INTERVAL 24 HOUR)
+      AND NOT EXISTS (
+        SELECT 1 FROM order_checkout_routes r
+        WHERE r.order_id = orders.id AND r.provider = 'shopier'
+      )
   `);
   const info = Array.isArray(result) ? result[0] : result;
   const affected = Number((info as any)?.affectedRows ?? 0);

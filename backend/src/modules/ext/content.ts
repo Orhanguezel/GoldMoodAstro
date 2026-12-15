@@ -5,7 +5,7 @@ import { db } from '@/db/client';
 import { listApprovedConsultants } from '@/modules/consultants/repository';
 
 /**
- * B — İÇERİK KAYNAĞI (dış tüketici: ekosistem sosyal medya, "Content Source API v1.1").
+ * B — İÇERİK KAYNAĞI (dış tüketici: Tanitio, "Content Source API v1.1").
  *
  * Ekosistem bu uçlardan goldmood'un içeriğini çekip YENİ sosyal post ÜRETİR
  * (1a analiz feed'inden AYRI yön). Standart adaptör (v1.1):

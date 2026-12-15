@@ -1,7 +1,7 @@
 'use client';
 // =============================================================
 // FILE: src/app/(main)/admin/(admin)/payment-settings/page.tsx
-// Ödeme Ayarları — aktif sağlayıcı Stripe (kart) + PayPal.
+// Ödeme Ayarları — Türkiye Shopier, diğer ülkeler Stripe + PayPal.
 //
 // NEDEN ANAHTAR ALANI YOK: Stripe secret'ı ve webhook secret'ı YALNIZ env'de
 // tutulur (fail-closed kural). Panelden yazılabilseydi secret DB'ye düşerdi.
@@ -49,7 +49,7 @@ export default function PaymentSettingsPage() {
           <div>
             <CardTitle className="font-serif text-2xl text-gm-text flex items-center gap-3">
               <CreditCard className="w-6 h-6 text-gm-gold" />
-              {t('admin.siteSettings.api.paymentSection', null, 'Ödeme Ayarları (Stripe + PayPal)')}
+              {t('admin.siteSettings.api.paymentSection', null, 'Ödeme Ayarları')}
             </CardTitle>
             <CardDescription className="text-gm-muted font-serif italic opacity-80">
               {t(
@@ -79,6 +79,14 @@ export default function PaymentSettingsPage() {
 
         {data ? (
           <>
+            <section>
+              <h3 className="text-[10px] font-bold text-gm-muted tracking-[0.15em] uppercase mb-2">Shopier · Türkiye</h3>
+              <StatusRow ok={data.shopier.enabled} label={data.shopier.enabled ? 'Türkiye IP ödemeleri Shopier ile açık' : 'Türkiye IP ödemeleri Stripe ile devam ediyor'} />
+              <StatusRow ok={data.shopier.pat_configured} label={data.shopier.pat_configured ? 'Shopier API anahtarı tanımlı' : 'Shopier API anahtarı tanımlı değil'} />
+              <StatusRow ok={data.shopier.webhook_token_configured} label={data.shopier.webhook_token_configured ? 'Shopier webhook imzası tanımlı' : 'Shopier webhook imzası tanımlı değil'} hint={data.shopier.webhook_url} />
+              <StatusRow ok={Boolean(data.shopier.product_image_url)} label="Shopier ürün görseli" hint={data.shopier.product_image_url || 'Görsel URL tanımlı değil'} />
+            </section>
+
             <section>
               <h3 className="text-[10px] font-bold text-gm-muted tracking-[0.15em] uppercase mb-2">Stripe</h3>
               <StatusRow

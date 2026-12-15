@@ -8,7 +8,7 @@
 import { and, eq } from 'drizzle-orm';
 import { db } from '../../db/client';
 import { llmPrompts, type LlmPromptRow } from './schema';
-import { chat, LlmError, type ChatResult, type LlmProvider } from './provider';
+import { chat, getOpenAiPrimaryModel, LlmError, type ChatResult, type LlmProvider } from './provider';
 import { checkContent } from '../_shared/contentModeration';
 import {
   embed,
@@ -68,7 +68,7 @@ function fallbackModel(provider: LlmProvider, primaryProvider: LlmProvider, prim
   if (provider === primaryProvider) return primaryModel;
   if (provider === 'groq') return process.env.GROQ_MODEL?.trim() || 'llama-3.3-70b-versatile';
   if (provider === 'openai' || provider === 'azure') {
-    return process.env.OPENAI_MODEL?.trim() || 'gpt-4o-mini';
+    return getOpenAiPrimaryModel() ?? (process.env.OPENAI_MODEL?.trim() || 'gpt-4o-mini');
   }
   if (provider === 'anthropic') return process.env.ANTHROPIC_MODEL?.trim() || 'claude-haiku-4-5';
   return primaryModel;
@@ -163,8 +163,9 @@ export async function generate(args: GenerateArgs): Promise<GenerateResult> {
   const locale = args.locale || 'tr';
   const prompt = await loadPrompt(args.promptKey, locale);
 
-  const provider = (args.override?.provider ?? prompt.provider) as LlmProvider;
-  const model = args.override?.model ?? prompt.model;
+  const openAiModel = args.override?.provider || args.override?.model ? undefined : getOpenAiPrimaryModel();
+  const provider = openAiModel ? 'openai' : args.override?.provider ?? prompt.provider;
+  const model = openAiModel ?? args.override?.model ?? prompt.model;
   const temperature = Number(args.override?.temperature ?? prompt.temperature);
   const maxTokens = Number(args.override?.max_tokens ?? prompt.max_tokens);
   const maxAttempts = Math.max(1, prompt.max_attempts);
@@ -243,8 +244,8 @@ export async function generate(args: GenerateArgs): Promise<GenerateResult> {
     };
   }
 
-  // Tüm attempt'ler tükendi — son sonucu döndür (warning flagleriyle)
   if (!lastResult) throw new LlmError('llm_no_result');
+  if (lastFlags.length) throw new LlmError('llm_content_filtered');
   return {
     ...lastResult,
     promptKey: prompt.key,

@@ -48,7 +48,7 @@ export interface InvoiceRow {
 }
 
 export interface PaymentProviderStatus {
-  active_provider: 'stripe' | null;
+  active_provider: 'stripe' | 'shopier' | 'hybrid' | null;
   stripe: {
     secret_key_configured: boolean;
     webhook_secret_configured: boolean;
@@ -60,6 +60,14 @@ export interface PaymentProviderStatus {
     currency_eligible: boolean;
     current_currency: string;
     note: string;
+  };
+  shopier: {
+    enabled: boolean;
+    pat_configured: boolean;
+    webhook_token_configured: boolean;
+    product_image_url: string | null;
+    webhook_url: string;
+    target_country: string;
   };
   gateways: Array<{ id: string; name: string; slug: string; is_active: boolean }>;
 }

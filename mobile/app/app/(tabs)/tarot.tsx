@@ -265,7 +265,7 @@ export default function TarotScreen() {
                     onPress={handlePickCard}
                     disabled={loading}
                    >
-                     <Image source={require('../../assets/tarot/back.png')} style={styles.cardBackImg} resizeMode="cover" />
+                     <Image source={require('../../assets/tarot/back.jpg')} style={styles.cardBackImg} resizeMode="cover" />
                    </Pressable>
                  ))}
                </View>
@@ -307,7 +307,7 @@ export default function TarotScreen() {
                 <Text style={styles.positionText}>{card.position_name}</Text>
                 <View style={[styles.cardFrame, card.is_reversed && { transform: [{ rotate: '180deg' }] }]}>
                   <Image 
-                    source={card.image_url ? { uri: getAssetUrl(card.image_url) } : require('../../assets/tarot/back.png')} 
+                    source={card.image_url ? { uri: getAssetUrl(card.image_url) } : require('../../assets/tarot/back.jpg')}
                     style={styles.resultCardImg} 
                   />
                   <LinearGradient colors={['transparent', 'rgba(0,0,0,0.8)']} style={styles.cardOverlay}>
@@ -358,4 +358,3 @@ export default function TarotScreen() {
     </View>
   );
 }
-

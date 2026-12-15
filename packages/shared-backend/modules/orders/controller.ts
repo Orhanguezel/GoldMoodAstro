@@ -20,6 +20,9 @@ import { hasAnalyticsConsent, sendCapiEvent } from '../marketing/meta-capi';
 import { createCheckoutSession, isStripeConfigured, paypalSupportsCurrency, refundPaymentIntent, StripeNotConfiguredError } from "./stripe.service";
 import { applyRefundToLedger } from "./refund.service";
 import { convertFromBase, resolveCheckoutCurrency } from "../_shared/currency";
+import { startPaymentCheckout } from './checkout.service';
+import { isShopierReady } from './payment-routing';
+import { createShopierRefund, getShopierRefund } from './shopier-client';
 
 /** JWT payload'dan user bilgilerini normalize et.
  * Fastify-jwt sub → userId olarak map eder; id alanı payload'da olmayabilir.
@@ -110,7 +113,7 @@ export const getPaymentProviderStatusAdmin: RouteHandler = async (_req, reply) =
   const defaultCurrency = String(currency || 'TRY').toUpperCase();
   return reply.send({
     data: {
-      active_provider: isStripeConfigured() ? 'stripe' : null,
+      active_provider: isShopierReady() && isStripeConfigured() ? 'hybrid' : isStripeConfigured() ? 'stripe' : isShopierReady() ? 'shopier' : null,
       stripe: {
         secret_key_configured: isStripeConfigured(),
         webhook_secret_configured: Boolean(String(process.env.STRIPE_WEBHOOK_SECRET || '').trim()),
@@ -126,7 +129,20 @@ export const getPaymentProviderStatusAdmin: RouteHandler = async (_req, reply) =
           ? 'Stripe panelinde PayPal etkinse ödeme sayfasında görünür.'
           : `PayPal ${defaultCurrency} para biriminde sunulamaz; EUR/USD/GBP gibi bir para birimi gerekir.`,
       },
-      gateways: gateways.map((g) => ({ id: g.id, name: g.name, slug: g.slug, is_active: !!g.is_active })),
+      shopier: {
+        enabled: isShopierReady(),
+        pat_configured: Boolean(process.env.SHOPIER_PAT?.trim()),
+        webhook_token_configured: Boolean(process.env.SHOPIER_WEBHOOK_TOKEN?.trim()),
+        product_image_url: process.env.SHOPIER_PRODUCT_IMAGE_URL || null,
+        webhook_url: `${(process.env.PUBLIC_URL || '').replace(/\/$/, '')}/api/webhooks/shopier`,
+        target_country: 'TR',
+      },
+      gateways: gateways.map((g) => ({
+        id: g.id,
+        name: g.name,
+        slug: g.slug,
+        is_active: g.slug === 'shopier' ? isShopierReady() : !!g.is_active,
+      })),
     },
   });
 };
@@ -234,7 +250,7 @@ export const initStripeCheckout: RouteHandler<{ Params: { id: string } }> = asyn
   if (order.payment_status === 'paid') {
     return reply.code(409).send({ error: { message: "order_already_paid" } });
   }
-  if (!isStripeConfigured()) {
+  if (!isStripeConfigured() && !isShopierReady()) {
     return reply.code(503).send({ error: { message: "stripe_not_configured" } });
   }
 
@@ -263,23 +279,19 @@ export const initStripeCheckout: RouteHandler<{ Params: { id: string } }> = asyn
   // Sipariş defterde TRY kalır; /de ve /en ziyaretçisinde ödeme sayfası EUR
   // açılır (PayPal TRY'de sunulamıyor). Stripe'ın tahsil ettiği tutar webhook'ta
   // payments satırına kendi para birimiyle yazılır.
-  const checkoutCurrency = await resolveCheckoutCurrency(requestLocale);
-  const presented = await convertFromBase(Number(order.total_amount), checkoutCurrency);
-
   try {
-    const session = await createCheckoutSession({
+    const session = await startPaymentCheckout(req, {
       orderId: order.id,
       orderNumber: order.order_number,
-      amount: presented.amount,
-      currency: presented.currency,
-      productName,
+      baseAmount: Number(order.total_amount),
+      title: productName,
       customerEmail: user.email || null,
       successUrl,
       cancelUrl,
       locale: requestLocale,
       metadata: { context: isCredits ? 'credits_purchase' : 'booking' },
     });
-    return reply.send({ success: true, checkout_url: session.url, session_id: session.id });
+    return reply.send({ success: true, checkout_url: session.url, session_id: session.id, provider: session.provider, amount: session.amount, currency: session.currency, order_id: order.id });
   } catch (err) {
     if (err instanceof StripeNotConfiguredError) {
       return reply.code(503).send({ error: { message: "stripe_not_configured" } });
@@ -287,6 +299,29 @@ export const initStripeCheckout: RouteHandler<{ Params: { id: string } }> = asyn
     req.log.error(`stripe_checkout_failed: ${logErrorMessage(err)}`);
     return reply.code(502).send({ error: { message: "stripe_checkout_failed" } });
   }
+};
+
+/** Authenticated return page: provider state comes from the order ledger. */
+export const getCheckoutStatus: RouteHandler<{ Params: { id: string } }> = async (req, reply) => {
+  const user = getUser(req);
+  const [order] = await db.select({ id: orders.id, user_id: orders.user_id, payment_status: orders.payment_status })
+    .from(orders).where(eq(orders.id, req.params.id)).limit(1);
+  if (!order || order.user_id !== user.id) return reply.code(404).send({ error: { message: 'order_not_found' } });
+  const result = await db.execute(sql`
+    SELECT r.provider, r.checkout_url, r.amount, r.currency, s.state AS shopier_state
+    FROM order_checkout_routes r LEFT JOIN shopier_checkout_sessions s ON s.order_id = r.order_id
+    WHERE r.order_id = ${order.id} LIMIT 1
+  `);
+  const route = (((result as any)?.[0] ?? result ?? []) as Record<string, unknown>[])[0];
+  return reply.send({
+    order_id: order.id,
+    payment_status: order.payment_status,
+    provider: route?.provider ?? null,
+    checkout_url: route?.checkout_url ?? null,
+    amount: route?.amount == null ? null : Number(route.amount),
+    currency: route?.currency ?? null,
+    shopier_state: route?.shopier_state ?? null,
+  });
 };
 
 export const initIyzico: RouteHandler<{ Params: { id: string } }> = async (req, reply) => {
@@ -830,7 +865,45 @@ export const refundOrderAdmin: RouteHandler<{ Params: { id: string } }> = async 
     // çalışmak sessizce başarısız olur ve sipariş "iade edildi" görünürken
     // müşterinin parası iade EDİLMEMİŞ olur (2026-08-17 öncesi tek yol iyzico'ydu).
     let refundResult: Record<string, unknown>;
-    if (gateway.slug === 'stripe') {
+    if (gateway.slug === 'shopier') {
+      const inserted = await db.execute(sql`
+        INSERT IGNORE INTO shopier_refund_requests (order_id, state) VALUES (${id}, 'requesting')
+      `);
+      const affected = Number((inserted as any)?.[0]?.affectedRows ?? (inserted as any)?.affectedRows ?? 0);
+      try {
+        let refund;
+        if (affected === 1) {
+          refund = await createShopierRefund(payment.transaction_id, Number(payment.amount), reason || 'customer_refund');
+          await db.execute(sql`
+            UPDATE shopier_refund_requests SET refund_id = ${String(refund.id)}, state = ${String(refund.status || 'pending')}
+            WHERE order_id = ${id}
+          `);
+        } else {
+          const existing = await db.execute(sql`SELECT refund_id FROM shopier_refund_requests WHERE order_id = ${id} LIMIT 1`);
+          const refundId = String(((existing as any)?.[0] ?? existing)?.[0]?.refund_id || '');
+          if (!refundId) return reply.code(202).send({ success: true, state: 'requires_manual_provider_check' });
+          refund = await getShopierRefund(refundId);
+        }
+        const confirmed = refund.status === 'succeeded' ? refund : await getShopierRefund(String(refund.id));
+        if (confirmed.status === 'failed') {
+          return reply.code(409).send({ error: { message: 'shopier_refund_requires_review' } });
+        }
+        if (confirmed.status !== 'succeeded') {
+          return reply.code(202).send({ success: true, state: 'pending_provider_confirmation', refund_id: refund.id });
+        }
+        if ((confirmed.orderId && String(confirmed.orderId) !== String(payment.transaction_id))
+          || confirmed.currency !== 'TRY' || confirmed.type !== 'full'
+          || Math.round(Number(confirmed.total) * 100) !== Math.round(Number(payment.amount) * 100)) {
+          return reply.code(409).send({ error: { message: 'shopier_refund_requires_review' } });
+        }
+        refundResult = confirmed as Record<string, unknown>;
+      } catch (err) {
+        // A timeout may occur after Shopier accepted the refund. Keep the
+        // request marker so a retry cannot create a second provider refund.
+        req.log.error({ err, orderId: id }, 'shopier_refund_failed');
+        return reply.code(502).send({ error: { message: 'shopier_refund_failed' } });
+      }
+    } else if (gateway.slug === 'stripe') {
       try {
         const minor = Math.round(Number(payment.amount) * 100);
         const stripeRefund = await refundPaymentIntent(

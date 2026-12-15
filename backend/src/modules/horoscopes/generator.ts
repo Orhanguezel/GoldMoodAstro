@@ -180,7 +180,11 @@ export async function generateHoroscope(args: {
 }
 
 /** 12 burç × period için toplu üretim. Hata verenleri loglar, devam eder. */
-export async function generateAllForPeriod(period: HoroscopePeriod, locale: string = 'tr'): Promise<{
+export async function generateAllForPeriod(
+  period: HoroscopePeriod,
+  locale: string = 'tr',
+  date = getPeriodStartDate(period),
+): Promise<{
   total: number;
   generated: number;
   skipped: number;
@@ -190,7 +194,7 @@ export async function generateAllForPeriod(period: HoroscopePeriod, locale: stri
 
   for (const sign of ALL_SIGNS) {
     try {
-      const res = await generateHoroscope({ sign, period, locale });
+      const res = await generateHoroscope({ sign, period, locale, date });
       if (res.generated) stats.generated++;
       else stats.skipped++;
     } catch (err) {

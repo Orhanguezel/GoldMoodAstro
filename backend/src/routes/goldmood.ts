@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { registerStripeWebhook } from '@/modules/stripe/webhook';
+import { registerShopierWebhook, registerShopierCustomerRoutes } from '@/modules/shopier/webhook';
 import { registerBirthCharts } from '@/modules/birthCharts/router';
 import { registerConsultants } from '@/modules/consultants/router';
 import { registerConsultantsAdmin } from '@/modules/consultants/admin.routes';
@@ -16,7 +17,6 @@ import { registerNumerologyRoutes } from '@/modules/numerology/router';
 import { registerYildiznameRoutes } from '@/modules/yildizname/router';
 import { registerSynastryRoutes } from '@/modules/synastry/router';
 import { registerHistoryRoutes } from '@/modules/history/router';
-import { registerCreditsRoutes } from '@/modules/credits/router';
 import { registerServiceBoosts, registerServiceBoostsAdmin } from '@/modules/serviceBoosts/router';
 import { registerCommissionChangeAdmin } from '@/modules/commissionChange/admin.routes';
 import { registerAiBillingAdmin } from '@/modules/aiBilling/admin.routes';
@@ -25,7 +25,7 @@ import { registerStubs } from './stubs';
 
 import { registerFirebaseAdmin } from '@/modules/firebase/admin.routes';
 // Ekosistem pazarlama/analitik modulleri (Faz 1: GA4 + Search Console) — de-tenant, admin-only
-// Ekosistem sosyal medya modulleri (Faz 3: FB/IG/X + gonderiler + sablonlar) — de-tenant, admin-only
+// Tanitio modulleri (Faz 3: FB/IG/X + gonderiler + sablonlar) — de-tenant, admin-only
 import { platformsRoutes } from '@/social/modules/platforms/routes';
 import { postsRoutes } from '@/social/modules/posts/routes';
 import { templatesRoutes } from '@/social/modules/templates/routes';
@@ -37,6 +37,8 @@ export async function registerGoldmoodPublic(api: FastifyInstance) {
   // Stripe webhook — kendi encapsulated kapsamında (ham gövde parser'ı yalnız
   // bu rotayı etkilesin diye api.register ile).
   await api.register(registerStripeWebhook);
+  await api.register(registerShopierWebhook);
+  await api.register(registerShopierCustomerRoutes);
   await registerConsultants(api);
   await registerBirthCharts(api);
   await registerLiveKit(api);
@@ -53,7 +55,6 @@ export async function registerGoldmoodPublic(api: FastifyInstance) {
   await api.register(registerYildiznameRoutes, { prefix: '/yildizname' });
   await api.register(registerSynastryRoutes);
   await api.register(registerHistoryRoutes, { prefix: '/me' });
-  await api.register(registerCreditsRoutes, { prefix: '/credits' });
   await api.register(registerServiceBoosts);
   await api.register(registerConsultantTimeBlocks);
   await api.register(registerStubs);
@@ -67,7 +68,7 @@ export async function registerGoldmoodAdmin(adminApi: FastifyInstance) {
   await adminApi.register(registerCommissionChangeAdmin);
   await adminApi.register(registerAiBillingAdmin);
   await adminApi.register(registerHoroscopeAdminRoutes);
-  // GA4/Search Console/Google Ads analitiği ekosistem sosyal medyaya DEVREDİLDİ
+  // GA4/Search Console/Google Ads analitiği Tanitio’ya DEVREDİLDİ
   // (goldmood sade tutuluyor). marketingRoutes kaldırıldı — bkz. [[ext_api_ecosystem_hybrid]].
   // /api/admin/social/{platforms,posts,templates}/* — FB/IG/X hesaplar, gonderiler, sablonlar
   await adminApi.register(platformsRoutes, { prefix: '/social/platforms' });

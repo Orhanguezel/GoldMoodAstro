@@ -195,8 +195,12 @@ export default function BookingPage() {
         metaEventId.checkout(String(bookingId)),
       );
 
-      const stripe = await initStripe({ orderId: order.order_id, locale }).unwrap();
-      window.location.href = stripe.checkout_url;
+      const checkout = await initStripe({ orderId: order.order_id, locale }).unwrap();
+      if (checkout.provider === 'shopier') {
+        router.push(`/${locale}/payment/pending?order_id=${encodeURIComponent(order.order_id)}`);
+      } else {
+        window.location.href = checkout.checkout_url;
+      }
     } catch (err: any) {
       const code = err?.data?.error?.message || err?.message;
       const msg =
@@ -460,7 +464,7 @@ export default function BookingPage() {
               <ShieldCheck className="w-4 h-4 text-(--gm-success)" />
               <span>{ui('ui_account_booking_secure_infra', 'Secure Infrastructure')}</span>
               <span className="opacity-20">|</span>
-              <span className="text-(--gm-gold-dim)">Stripe &middot; PayPal</span>
+              <span className="text-(--gm-gold-dim)">Shopier &middot; Stripe &middot; PayPal</span>
             </div>
             
             <div className="flex items-center gap-5 opacity-50 text-(--gm-text-dim)">

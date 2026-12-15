@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { View, StyleSheet, ActivityIndicator, Pressable, Text } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { View, StyleSheet, ActivityIndicator, Pressable, Text, Linking, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, router } from 'expo-router';
 import { safeRouterBack } from '@/lib/navigation';
@@ -8,10 +8,8 @@ import { X, ShieldCheck } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 
 import { useAppTheme, type AppTheme } from '@/theme';
-import { siteSettingsApi } from '@/lib/api';
-
-const FALLBACK_SUCCESS_PATTERNS = ['/siparis/basarili', '/booking/success', 'checkout=success', 'payment=success', 'status=success'];
-const FALLBACK_FAILURE_PATTERNS = ['/sepet?payment=failed', '/sepet?payment=error', 'checkout=failed', 'payment=failed', 'payment=error', 'status=failure', 'status=failed'];
+import { getPublicWebUrl, siteSettingsApi, ordersApi } from '@/lib/api';
+import { classifyPaymentReturn, PAYMENT_SUCCESS_PATTERNS, PAYMENT_FAILURE_PATTERNS } from '@/lib/paymentReturn';
 
 function buildScreenStyles(t: AppTheme) {
   const { colors, font, spacing } = t;
@@ -43,6 +41,11 @@ function buildScreenStyles(t: AppTheme) {
     fontSize: 13,
     color: colors.textMuted,
   },
+  shopierPanel: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: spacing.lg, gap: spacing.md },
+  shopierBody: { fontFamily: font.sans, fontSize: 14, color: colors.textDim, textAlign: 'center', lineHeight: 22 },
+  shopierButton: { minHeight: 48, minWidth: 220, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.lg, backgroundColor: colors.gold, borderRadius: 24 },
+  shopierButtonText: { fontFamily: font.sansBold, fontSize: 14, color: colors.ink },
+  shopierSecondary: { minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing.lg },
 });
 }
 
@@ -55,11 +58,15 @@ export default function PaymentScreen() {
   const styles = useMemo(() => buildScreenStyles(theme), [theme]);
   const { t } = useTranslation();
 
-  const { url } = useLocalSearchParams<{ url: string }>();
-  const [loading, setLoading] = useState(true);
+  const { url, provider, orderId } = useLocalSearchParams<{ url?: string | string[]; provider?: string; orderId?: string }>();
+  const checkoutUrl = typeof url === 'string' ? url : url?.[0];
+  const isShopier = provider === 'shopier';
+  const [shopierStatus, setShopierStatus] = useState<'pending' | 'paid' | 'refunded' | 'review'>('pending');
+  const [checking, setChecking] = useState(false);
+  const handledReturn = useRef(false);
   const [returnPatterns, setReturnPatterns] = useState({
-    success: FALLBACK_SUCCESS_PATTERNS,
-    failure: FALLBACK_FAILURE_PATTERNS,
+    success: PAYMENT_SUCCESS_PATTERNS,
+    failure: PAYMENT_FAILURE_PATTERNS,
   });
 
   useEffect(() => {
@@ -68,24 +75,61 @@ export default function PaymentScreen() {
       .then(setReturnPatterns)
       .catch(() => {
         setReturnPatterns({
-          success: FALLBACK_SUCCESS_PATTERNS,
-          failure: FALLBACK_FAILURE_PATTERNS,
+          success: PAYMENT_SUCCESS_PATTERNS,
+          failure: PAYMENT_FAILURE_PATTERNS,
         });
       });
   }, []);
 
-  const handleNavigationStateChange = (navState: any) => {
+  useEffect(() => {
+    if (!isShopier || !orderId) return;
+    let active = true;
+    const refresh = async () => {
+      try {
+        await ordersApi.checkShopierCheckout(orderId);
+        const status = await ordersApi.getCheckoutStatus(orderId);
+        if (active && status.payment_status === 'paid') setShopierStatus('paid');
+        if (active && status.payment_status === 'refunded') setShopierStatus('refunded');
+        if (active && status.shopier_state === 'review') setShopierStatus('review');
+      } catch { /* webhook or manual retry can still complete later */ }
+    };
+    void refresh();
+    const timer = setInterval(() => void refresh(), 30_000);
+    return () => { active = false; clearInterval(timer); };
+  }, [isShopier, orderId]);
+
+  const openShopier = async () => {
+    try {
+      const target = new URL(checkoutUrl || '');
+      if (target.protocol !== 'https:' || !['shopier.com', 'www.shopier.com'].includes(target.hostname)) throw new Error('invalid_checkout_url');
+      await Linking.openURL(target.href);
+    } catch {
+      Alert.alert(t('common.error'), t('payment.shopierOpenError', 'Ödeme sayfası açılamadı. Lütfen tekrar deneyin.'));
+    }
+  };
+
+  const checkShopier = async () => {
+    if (!orderId || checking) return;
+    setChecking(true);
+    try {
+      await ordersApi.checkShopierCheckout(orderId);
+      const status = await ordersApi.getCheckoutStatus(orderId);
+      if (status.payment_status === 'paid') setShopierStatus('paid');
+      if (status.payment_status === 'refunded') setShopierStatus('refunded');
+      if (status.shopier_state === 'review') setShopierStatus('review');
+    } catch {
+      Alert.alert(t('common.error'), t('payment.shopierCheckError', 'Ödeme durumu kontrol edilemedi.'));
+    } finally { setChecking(false); }
+  };
+
+  const handleNavigationStateChange = (navState: { url?: string }) => {
     const { url: currentUrl } = navState;
-    if (!currentUrl) return;
-
-    if (returnPatterns.success.some((pattern) => currentUrl.includes(pattern))) {
-      router.replace('/(tabs)/bookings' as any);
-      return;
-    }
-
-    if (returnPatterns.failure.some((pattern) => currentUrl.includes(pattern))) {
-      safeRouterBack();
-    }
+    if (!currentUrl || handledReturn.current) return;
+    const outcome = classifyPaymentReturn(currentUrl, getPublicWebUrl(), returnPatterns);
+    if (!outcome) return;
+    handledReturn.current = true;
+    if (outcome === 'success') router.replace('/(tabs)/bookings');
+    else safeRouterBack();
   };
 
   return (
@@ -103,11 +147,28 @@ export default function PaymentScreen() {
         </View>
 
         <View style={styles.webviewContainer}>
-          <WebView
-            source={{ uri: url! }}
+          {isShopier ? <View style={styles.shopierPanel}>
+            <Text style={styles.shopierBody}>{shopierStatus === 'paid'
+              ? t('payment.shopierPaid', 'Ödemeniz onaylandı. Randevunuz hesabınızda görünecek.')
+              : shopierStatus === 'refunded'
+                ? t('payment.shopierRefunded', 'Bu ödeme iade edildi.')
+                : shopierStatus === 'review'
+                  ? t('payment.shopierReview', 'Ödeme inceleniyor. Lütfen yeniden ödeme yapmayın; destek ekibiyle iletişime geçin.')
+                : t('payment.shopierPending', 'Shopier ödeme sayfasını açın. Ödemeniz onaylanınca durum burada güncellenir.')}</Text>
+            {shopierStatus === 'pending' && <>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('payment.shopierOpen', 'Shopier ile öde')} onPress={openShopier} style={styles.shopierButton}>
+                <Text style={styles.shopierButtonText}>{t('payment.shopierOpen', 'Shopier ile öde')}</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('payment.shopierCheck', 'Ödemeyi kontrol et')} disabled={checking} onPress={checkShopier} style={styles.shopierSecondary}>
+                <Text style={styles.headerTitle}>{t('payment.shopierCheck', 'Ödemeyi kontrol et')}</Text>
+              </Pressable>
+            </>}
+            {shopierStatus === 'paid' && <Pressable accessibilityRole="button" onPress={() => router.replace('/(tabs)/bookings')} style={styles.shopierButton}>
+              <Text style={styles.shopierButtonText}>{t('booking.viewBookings', 'Randevularım')}</Text>
+            </Pressable>}
+          </View> : checkoutUrl ? <WebView
+            source={{ uri: checkoutUrl }}
             onNavigationStateChange={handleNavigationStateChange}
-            onLoadStart={() => setLoading(true)}
-            onLoadEnd={() => setLoading(false)}
             javaScriptEnabled={true}
             domStorageEnabled={true}
             startInLoadingState={true}
@@ -117,7 +178,12 @@ export default function PaymentScreen() {
                 <Text style={styles.loaderText}>{t('payment.loadingSecurePage', 'Güvenli ödeme sayfası yükleniyor...')}</Text>
               </View>
             )}
-          />
+          /> : <View style={styles.loader}>
+            <Text style={styles.loaderText}>{t('common.missingInfo')}</Text>
+            <Pressable accessibilityRole="button" onPress={() => router.replace('/(tabs)/bookings')}>
+              <Text style={styles.headerTitle}>{t('booking.viewBookings', 'Randevularıma Git')}</Text>
+            </Pressable>
+          </View>}
         </View>
 
       </SafeAreaView>

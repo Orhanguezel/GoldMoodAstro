@@ -422,9 +422,9 @@ export function articleEnhanced(input: {
   headline: string;
   description?: string;
   image?: string | string[];
-  datePublished: string; // ISO
+  datePublished?: string; // ISO
   dateModified?: string; // ISO
-  author?: { name: string; url?: string; jobTitle?: string };
+  author?: { type?: 'Person' | 'Organization'; name: string; url?: string; jobTitle?: string };
   publisherId?: string; // organization @id
   url?: string;
   speakableSelectors?: string[]; // CSS selectors — örn ["h1","[data-speakable]"]
@@ -436,7 +436,7 @@ export function articleEnhanced(input: {
     headline: input.headline,
     ...(input.description ? { description: input.description } : {}),
     ...(input.image ? { image: input.image } : {}),
-    datePublished: input.datePublished,
+    ...(input.datePublished ? { datePublished: input.datePublished } : {}),
     ...(input.dateModified ? { dateModified: input.dateModified } : {}),
     ...(input.url ? { mainEntityOfPage: input.url } : {}),
     ...(input.inLanguage ? { inLanguage: input.inLanguage } : {}),
@@ -444,7 +444,7 @@ export function articleEnhanced(input: {
 
   if (input.author) {
     (node as any).author = {
-      '@type': 'Person',
+      '@type': input.author.type ?? 'Person',
       name: input.author.name,
       ...(input.author.url ? { url: input.author.url } : {}),
       ...(input.author.jobTitle ? { jobTitle: input.author.jobTitle } : {}),

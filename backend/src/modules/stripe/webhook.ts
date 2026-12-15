@@ -122,6 +122,16 @@ export async function registerStripeWebhook(app: FastifyInstance) {
       const orderId = String(session.client_reference_id || session.metadata?.order_id || '').trim();
       if (orderId) {
         try {
+          const routed = await db.execute(sql`
+            SELECT provider FROM order_checkout_routes WHERE order_id = ${orderId} LIMIT 1
+          `);
+          const route = (((routed as any)?.[0] ?? routed ?? []) as { provider: string }[])[0];
+          if (route && route.provider !== 'stripe') {
+            req.log.error({ orderId, provider: route.provider }, 'stripe_checkout_provider_mismatch');
+            // Keep the event unprocessed for manual investigation. Retries
+            // cannot turn a Shopier-pinned order into a Stripe-paid order.
+            return reply.code(202).send({ received: true, requires_review: true });
+          }
           const result = await completePaidOrder({
             orderId,
             providerSlug: 'stripe',

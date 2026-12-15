@@ -43,7 +43,8 @@ export default function CreditsPage() {
     try {
       const res = await buyCredits({ package_id: packageId, locale }).unwrap();
       if (res.checkout_url) {
-        window.location.href = res.checkout_url;
+        if (res.provider === 'shopier') router.push(`/${locale}/payment/pending?order_id=${encodeURIComponent(res.order_id)}`);
+        else window.location.href = res.checkout_url;
       }
     } catch (err) {
 	      toast.error(ui('ui_account_credits_payment_failed', 'Payment could not be started'));
@@ -135,7 +136,7 @@ export default function CreditsPage() {
            <div className="flex items-center gap-3 text-muted-foreground/60">
               <ShieldCheck className="w-10 h-10 text-brand-gold/40" />
               <div className="text-xs font-serif italic">
-	                 {ui('ui_account_credits_security_before', 'Your payments are protected by')} <span className="text-brand-gold/60 font-bold">Stripe &amp; PayPal</span> {ui('ui_account_credits_security_after', 'infrastructure and 256-bit SSL certificate.')}
+	                 {ui('ui_account_credits_security_before', 'Your payments are protected by')} <span className="text-brand-gold/60 font-bold">Shopier, Stripe &amp; PayPal</span> {ui('ui_account_credits_security_after', 'secure payment infrastructure.')}
               </div>
            </div>
            <div className="flex items-center gap-4 opacity-30 grayscale hover:grayscale-0 transition-all">

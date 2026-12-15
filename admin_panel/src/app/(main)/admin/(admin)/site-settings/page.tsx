@@ -5,6 +5,11 @@
 
 import AdminSiteSettingsClient from './_components/admin-site_settings-client';
 
-export default function Page() {
-  return <AdminSiteSettingsClient />;
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string | string[] }>;
+}) {
+  const { tab } = await searchParams;
+  return <AdminSiteSettingsClient key={tab === 'ai_billing' ? 'ai_billing' : 'settings'} openAiBilling={tab === 'ai_billing'} />;
 }

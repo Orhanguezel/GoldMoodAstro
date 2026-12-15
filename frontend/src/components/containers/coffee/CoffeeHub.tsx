@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Cinzel, Fraunces } from 'next/font/google';
 import { 
   Camera, 
   Sparkles, 
@@ -20,9 +19,6 @@ import { useReadCoffeeMutation } from '@/integrations/rtk/public/coffee.public.e
 import { useUploadFileMutation } from '@/integrations/rtk/public/storage_public.endpoints';
 import { PhotoCaptureInput, type PrepareImageResult } from '@/components/common/image-capture';
 import { useUiSection } from '@/i18n';
-
-const cinzel = Cinzel({ subsets: ['latin'] });
-const fraunces = Fraunces({ subsets: ['latin'], weight: ['400', '700'], style: ['normal', 'italic'] });
 
 export default function CoffeeHub() {
   const { ui } = useUiSection('ui_coffee');
@@ -142,8 +138,8 @@ export default function CoffeeHub() {
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
               <div className="absolute bottom-0 left-0 right-0 p-10 text-center">
-                <h2 className={`${cinzel.className} text-4xl md:text-6xl text-white tracking-tight drop-shadow-lg`}>{ui('ui_coffee_hero_title', 'Traditional Coffee Reading')}</h2>
-                <p className={`${fraunces.className} text-white/70 text-lg mt-3 italic`}>
+                <h2 className="font-display text-4xl md:text-6xl text-white tracking-tight drop-shadow-lg">{ui('ui_coffee_hero_title', 'Traditional Coffee Reading')}</h2>
+                <p className="font-serif text-white/70 text-lg mt-3 italic">
                   {ui('ui_coffee_hero_subtitle', 'The symbols in your cup come to life through AI vision and ancient wisdom.')}
                 </p>
               </div>
@@ -168,7 +164,7 @@ export default function CoffeeHub() {
                   {/* Content */}
                   <div className="relative z-10 p-8 flex flex-col justify-end h-full" style={{ minHeight: 280 }}>
                     <span className="text-amber-400/60 font-bold tracking-[0.3em] text-[10px] uppercase mb-2">{s.step}</span>
-                    <h3 className={`${cinzel.className} text-xl text-amber-400 mb-3`}>{s.title}</h3>
+                    <h3 className="font-display text-xl text-amber-400 mb-3">{s.title}</h3>
                     <p className="text-white/65 text-sm leading-relaxed font-serif italic">{s.desc}</p>
                   </div>
                 </div>
@@ -204,7 +200,7 @@ export default function CoffeeHub() {
                 <Timer className="w-10 h-10 text-(--gm-gold) mb-3" />
                 <span className="text-4xl font-mono text-(--gm-gold) tracking-tighter">{formatTime(timeLeft)}</span>
               </div>
-              <h2 className={`${cinzel.className} text-4xl text-(--gm-text)`}>{ui('ui_coffee_wait_title', 'The Grounds Are Settling...')}</h2>
+              <h2 className="font-display text-4xl text-(--gm-text)">{ui('ui_coffee_wait_title', 'The Grounds Are Settling...')}</h2>
               <p className="text-(--gm-text-dim) max-w-md mx-auto font-serif italic text-lg opacity-70">
                 {ui('ui_coffee_wait_desc', 'The cup needs to cool completely for the symbols to become clearer. Focus on your intention while you wait.')}
               </p>
@@ -233,7 +229,7 @@ export default function CoffeeHub() {
             className="space-y-16"
           >
             <div className="text-center space-y-6">
-              <h2 className={`${cinzel.className} text-4xl text-(--gm-text)`}>{ui('ui_coffee_upload_title', 'Take Photos')}</h2>
+              <h2 className="font-display text-4xl text-(--gm-text)">{ui('ui_coffee_upload_title', 'Take Photos')}</h2>
               <div className="max-w-xl mx-auto p-8 rounded-[2rem] bg-(--gm-gold)/5 border border-(--gm-gold)/20 space-y-4">
                 <p className="text-[10px] font-bold text-(--gm-gold) uppercase tracking-[0.4em]">{ui('ui_coffee_tips_label', 'For a Clear Shot:')}</p>
                 <p className="text-sm text-(--gm-text-dim) leading-relaxed font-serif italic opacity-80">
@@ -339,8 +335,8 @@ export default function CoffeeHub() {
             </div>
             
             <div className="mt-20 text-center space-y-6">
-              <h2 className={`${cinzel.className} text-4xl text-(--gm-gold) tracking-widest`}>{ui('ui_coffee_processing_title', 'Reading the Symbols...')}</h2>
-              <p className={`${fraunces.className} text-(--gm-text-dim) text-xl italic opacity-70`}>
+              <h2 className="font-display text-4xl text-(--gm-gold) tracking-widest">{ui('ui_coffee_processing_title', 'Reading the Symbols...')}</h2>
+              <p className="font-serif text-(--gm-text-dim) text-xl italic opacity-70">
                 {ui('ui_coffee_processing_desc', 'AI is matching the traces in your cup with ancient symbols.')}
               </p>
               <div className="flex gap-3 justify-center mt-10">
@@ -365,7 +361,7 @@ export default function CoffeeHub() {
             className="space-y-16 py-10"
           >
              <div className="text-center space-y-8">
-              <h2 className={`${cinzel.className} text-5xl md:text-7xl text-(--gm-text) tracking-tight leading-tight`}>{ui('ui_coffee_result_title', 'The Language of Your Cup')}</h2>
+              <h2 className="font-display text-5xl md:text-7xl text-(--gm-text) tracking-tight leading-tight">{ui('ui_coffee_result_title', 'The Language of Your Cup')}</h2>
               
               <div className="flex flex-wrap justify-center gap-6">
                 {result.symbols.map((s: any, i: number) => (
@@ -395,7 +391,7 @@ export default function CoffeeHub() {
                  <Coffee className="w-[30rem] h-[30rem]" />
                </div>
 
-               <div className={`${fraunces.className} relative z-10 text-xl md:text-3xl leading-[1.8] text-(--gm-text-dim) space-y-12`}>
+               <div className="font-serif relative z-10 text-xl md:text-3xl leading-[1.8] text-(--gm-text-dim) space-y-12">
                 {result.interpretation.split('\n').map((line: string, i: number) => (
                   line.trim() ? <p key={i} className="opacity-90">{line}</p> : <div key={i} className="h-6" />
                 ))}

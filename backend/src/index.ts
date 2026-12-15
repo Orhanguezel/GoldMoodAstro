@@ -17,6 +17,7 @@ import { registerConsultantWithdrawalCron } from '@/cron/consultant-withdrawals'
 import { registerSubscriptionExpireCron } from '@/cron/subscription-expire';
 import { registerOrderCleanupCron } from '@/cron/order-cleanup';
 import { registerPaymentReconciliationCron } from '@/cron/payment-reconciliation';
+import { registerShopierReconciliationCron } from '@/cron/shopier-reconciliation';
 import { registerFavoriteOnlineNotifyCron } from '@/cron/favorite-online-notify';
 import { registerMediaMessageSlaCron } from '@/cron/media-message-sla';
 import { registerSlotGeneratorCron } from '@/cron/slot-generator';
@@ -53,7 +54,7 @@ async function main() {
     registerDailyReadingsCron();
     registerHoroscopeCron();
     // Sosyal medya cron'ları KALDIRILDI (2026-08-20 kararı): yayın + planlama
-    // artık ekosistem-sosyal-medya (Tanitio) goldmoodastro tenantında yapılır;
+    // artık Tanitio goldmoodastro tenantında yapılır;
     // bu backend yalnız /api/ext içerik kaynağıdır. Manuel yayın için admin
     // panel + publisher modülü durur.
     registerReviewFollowupCron();
@@ -68,6 +69,7 @@ async function main() {
     registerSubscriptionExpireCron();
     registerOrderCleanupCron();
     registerPaymentReconciliationCron();
+    registerShopierReconciliationCron();
     registerFavoriteOnlineNotifyCron();
     registerMediaMessageSlaCron();
     registerSlotGeneratorCron();

@@ -21,6 +21,12 @@ import { randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import sharp from "sharp";
 import mysql from "mysql2/promise";
+import {
+  feedSvg as canonicalFeedSvg,
+  palette as canonicalPalette,
+  storySvg as canonicalStorySvg,
+  type CardParams,
+} from "../../tanitio/backend/src/modules/card-render/templates";
 
 dotenv.config({ path: path.resolve(process.cwd(), "backend/.env") });
 
@@ -103,208 +109,8 @@ function mustExist(file: string) {
   return file;
 }
 
-function esc(value: string) {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
-function wrap(text: string, maxChars: number, maxLines: number) {
-  const words = text.replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
-  const lines: string[] = [];
-  let cur = "";
-  for (const word of words) {
-    const candidate = cur ? `${cur} ${word}` : word;
-    // Son satıra gelindiyse kalan kelimeler ATILMAZ — birikir, taşarsa aşağıda "…" alır.
-    // (Eski `break` kalan kelimeleri sessizce yutuyordu: "İçin 3 Bilgi" → "İçin 3".)
-    if (candidate.length > maxChars && cur && lines.length < maxLines - 1) {
-      lines.push(cur);
-      cur = word;
-    } else {
-      cur = candidate;
-    }
-  }
-  if (cur) lines.push(cur);
-  if (lines.length === maxLines && lines[maxLines - 1]!.length > maxChars) {
-    lines[maxLines - 1] = `${lines[maxLines - 1]!.slice(0, maxChars - 1).trim()}…`;
-  }
-  return lines;
-}
-
-function tspans(lines: string[], x: number, dy: number) {
-  return lines.map((line, index) => `<tspan x="${x}" dy="${index === 0 ? 0 : dy}">${esc(line)}</tspan>`).join("");
-}
-
-function palette(variant: Slide["variant"] = "deep") {
-  if (variant === "cream") {
-    // Sıcak altın ama KOYU tema (diğer slaytlarla tutarlı, açık metin → okunur).
-    // Eski açık-tema koyu metni koyu asset üstünde okunmuyordu (kontrast bug'ı).
-    return {
-      bg1: "#140d09",
-      bg2: "#2b2013",
-      bg3: "#6d5322",
-      text: "#fff7e8",
-      muted: "#e8d9bb",
-      panel: "rgba(14,9,4,.78)",
-      panel2: "rgba(240,214,140,.12)",
-      gold: "#f0cf80",
-      line: "#d8b660",
-    };
-  }
-  if (variant === "gold") {
-    return {
-      bg1: "#130d17",
-      bg2: "#2a1f15",
-      bg3: "#70521e",
-      text: "#fff8ea",
-      muted: "#e3d4b8",
-      panel: "rgba(12,7,18,.76)",
-      panel2: "rgba(255,224,139,.11)",
-      gold: "#f3d276",
-      line: "#d5ad55",
-    };
-  }
-  if (variant === "violet") {
-    return {
-      bg1: "#0b0616",
-      bg2: "#25113f",
-      bg3: "#743ed2",
-      text: "#fff8ef",
-      muted: "#ded1ff",
-      panel: "rgba(12,5,26,.78)",
-      panel2: "rgba(157,98,255,.16)",
-      gold: "#f5d978",
-      line: "#c7a6ff",
-    };
-  }
-  return {
-    bg1: "#090512",
-    bg2: "#171027",
-    bg3: "#3b2362",
-    text: "#fff8ee",
-    muted: "#d8cbee",
-    panel: "rgba(13,7,24,.78)",
-    panel2: "rgba(242,210,125,.10)",
-    gold: "#f2d27d",
-    line: "#d7b35f",
-  };
-}
-
-function overlaySvg(slide: Slide, width: number, height: number) {
-  // FEED/CAROUSEL (1080x1350) düzeni v2 — 2026-09-04: story ile aynı büyütme.
-  // Story artık storyOverlaySvg'de; buradaki height>1500 dalları yalnız güvenlik için durur.
-  const p = palette(slide.variant);
-  const longTitle = slide.title.length > 30;
-  const titleSize = height > 1500 ? 70 : longTitle ? 60 : 72;
-  const titleLines = wrap(slide.title, height > 1500 ? 19 : longTitle ? 24 : 19, height > 1500 ? 3 : 2);
-  const bodyLines = wrap(slide.body ?? "", height > 1500 ? 28 : 34, 5);
-  const bodySize = height > 1500 ? 36 : 38;
-  const topY = height > 1500 ? 120 : 100;
-  const titleY = height > 1500 ? 905 : 640;
-  const bodyY = height > 1500 ? 1160 : 928;
-  const panelY = height > 1500 ? 1048 : 848;
-  const panelH = height > 1500 ? 470 : 316;
-
-  return `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="${p.bg1}"/>
-      <stop offset=".58" stop-color="${p.bg2}"/>
-      <stop offset="1" stop-color="${p.bg3}"/>
-    </linearGradient>
-    <linearGradient id="veil" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#05020a" stop-opacity=".10"/>
-      <stop offset=".55" stop-color="#05020a" stop-opacity=".20"/>
-      <stop offset="1" stop-color="#05020a" stop-opacity=".82"/>
-    </linearGradient>
-    <radialGradient id="orb" cx="76%" cy="13%" r="45%">
-      <stop offset="0" stop-color="${slide.accent ?? p.gold}" stop-opacity=".45"/>
-      <stop offset="1" stop-color="${slide.accent ?? p.gold}" stop-opacity="0"/>
-    </radialGradient>
-    <filter id="shadow"><feDropShadow dx="0" dy="18" stdDeviation="18" flood-color="#000" flood-opacity=".36"/></filter>
-  </defs>
-  <rect width="${width}" height="${height}" fill="url(#orb)"/>
-  <rect width="${width}" height="${height}" fill="url(#veil)"/>
-  <rect x="48" y="48" width="${width - 96}" height="${height - 96}" rx="36" fill="none" stroke="${p.line}" stroke-opacity=".62" stroke-width="2.4"/>
-  <text x="${width / 2}" y="${topY}" text-anchor="middle" font-family="Georgia, serif" font-size="34" font-weight="900" letter-spacing="4" fill="${p.gold}">GOLDMOODASTRO</text>
-  <text x="${width / 2}" y="${topY + 44}" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" font-weight="800" letter-spacing="3.5" fill="${p.muted}">${esc(slide.kicker ?? "AĞUSTOS 2026")}</text>
-  <rect x="${width * 0.07}" y="${panelY}" width="${width * 0.86}" height="${panelH}" rx="34" fill="${p.panel}" stroke="${p.line}" stroke-opacity=".58" filter="url(#shadow)"/>
-  <text x="${width / 2}" y="${titleY}" text-anchor="middle" font-family="Georgia, serif" font-size="${titleSize}" font-weight="900" fill="${p.text}">${tspans(titleLines, width / 2, titleSize * 0.98)}</text>
-  ${slide.subtitle ? `<text x="${width / 2}" y="${titleY + titleLines.length * titleSize * 0.93 + 46}" text-anchor="middle" font-family="Arial, sans-serif" font-size="${height > 1500 ? 31 : 32}" font-weight="900" letter-spacing=".5" fill="${p.gold}">${esc(slide.subtitle)}</text>` : ""}
-  ${slide.body ? `<text x="${width / 2}" y="${bodyY}" text-anchor="middle" font-family="Georgia, serif" font-size="${bodySize}" fill="${p.text}" opacity=".97">${tspans(bodyLines, width / 2, Math.round(bodySize * 1.32))}</text>` : ""}
-  <rect x="${width * 0.14}" y="${height - 182}" width="${width * 0.72}" height="84" rx="30" fill="${p.panel2}" stroke="${p.line}" stroke-opacity=".72"/>
-  <text x="${width / 2}" y="${height - 128}" text-anchor="middle" font-family="Arial, sans-serif" font-size="${(slide.footer ?? "").length > 40 ? 26 : 30}" font-weight="900" fill="${p.gold}">${esc(slide.footer ?? "Kaydet • Yorumlara yaz • Paylaş")}</text>
-  <text x="${width / 2}" y="${height - 62}" text-anchor="middle" font-family="Georgia, serif" font-size="26" fill="${p.gold}" opacity=".88">goldmoodastro.com</text>
-</svg>`;
-}
-
-/**
- * STORY (1080x1920) düzeni v2 — 2026-09-04 Orhan kararı: "yazılar büyük olacak,
- * telde okunmalı". Eski overlaySvg story'de üç hata üretiyordu:
- *   1. Marka bloğu SOL ÜSTTE — IG Story'nin avatar+kullanıcı adı katmanı tam üstüne biniyor.
- *   2. Gövde 36px / CTA 24px — 1920px tuvalde telefonda okunmuyor.
- *   3. Alt bölge IG "yanıtla" çubuğunun altında kalıyordu.
- * v2: kritik içerik y∈[210,1650] güvenli bandında; rozet ORTADA, marka ALT-ORTADA,
- * başlık 96px, gövde 44px, CTA 34px. Feed (1350) düzeni overlaySvg'de değişmeden durur.
- */
-function storyOverlaySvg(slide: Slide, width: number, height: number) {
-  const p = palette(slide.variant);
-  const chipText = (slide.kicker ?? "GOLDMOODASTRO").toLocaleUpperCase("tr-TR");
-  const chipW = Math.min(920, Math.round(chipText.length * 16.5) + 110);
-  const titleSize = slide.title.length > 26 ? 80 : 96;
-  const titleLines = wrap(slide.title, titleSize === 96 ? 15 : 18, 3);
-  const titleDy = Math.round(titleSize * 1.06);
-  const titleY = 1030;
-  let cursor = titleY + (titleLines.length - 1) * titleDy;
-
-  let subtitleSvg = "";
-  if (slide.subtitle) {
-    cursor += 72;
-    subtitleSvg = `<text x="${width / 2}" y="${cursor}" text-anchor="middle" font-family="Arial, sans-serif" font-size="40" font-weight="900" letter-spacing="1" fill="${p.gold}">${esc(slide.subtitle)}</text>`;
-  }
-
-  let bodySvg = "";
-  if (slide.body) {
-    // 3 satıra sığmayan gövde SESSİZCE kesilmesin: 4. satır hakkı + uzunsa 40px'e düş.
-    const long = slide.body.length > 100;
-    const bodySize = long ? 40 : 44;
-    const bodyLines = wrap(slide.body, long ? 38 : 34, 4);
-    bodySvg = `<text x="${width / 2}" y="${cursor + 82}" text-anchor="middle" font-family="Georgia, serif" font-size="${bodySize}" fill="${p.text}" opacity=".98">${tspans(bodyLines, width / 2, Math.round(bodySize * 1.32))}</text>`;
-  }
-
-  return `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <linearGradient id="storyVeil" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#05020a" stop-opacity=".28"/>
-      <stop offset=".40" stop-color="#05020a" stop-opacity=".16"/>
-      <stop offset=".55" stop-color="#05020a" stop-opacity=".55"/>
-      <stop offset=".78" stop-color="#05020a" stop-opacity=".88"/>
-      <stop offset="1" stop-color="#05020a" stop-opacity=".95"/>
-    </linearGradient>
-    <radialGradient id="storyOrb" cx="76%" cy="12%" r="45%">
-      <stop offset="0" stop-color="${slide.accent ?? p.gold}" stop-opacity=".40"/>
-      <stop offset="1" stop-color="${slide.accent ?? p.gold}" stop-opacity="0"/>
-    </radialGradient>
-    <filter id="storyShadow"><feDropShadow dx="0" dy="16" stdDeviation="16" flood-color="#000" flood-opacity=".38"/></filter>
-  </defs>
-  <rect width="${width}" height="${height}" fill="url(#storyOrb)"/>
-  <rect width="${width}" height="${height}" fill="url(#storyVeil)"/>
-  <rect x="40" y="40" width="${width - 80}" height="${height - 80}" rx="40" fill="none" stroke="${p.line}" stroke-opacity=".55" stroke-width="2.4"/>
-  <rect x="${Math.round((width - chipW) / 2)}" y="206" width="${chipW}" height="64" rx="32" fill="${p.panel}" stroke="${p.line}" stroke-opacity=".65" filter="url(#storyShadow)"/>
-  <text x="${width / 2}" y="${206 + 43}" text-anchor="middle" font-family="Arial, sans-serif" font-size="26" font-weight="900" letter-spacing="3.5" fill="${p.gold}">${esc(chipText)}</text>
-  <text x="${width / 2}" y="${titleY}" text-anchor="middle" font-family="Georgia, serif" font-size="${titleSize}" font-weight="900" fill="${p.text}" filter="url(#storyShadow)">${tspans(titleLines, width / 2, titleDy)}</text>
-  ${subtitleSvg}
-  ${bodySvg}
-  <rect x="${Math.round(width * 0.13)}" y="1498" width="${Math.round(width * 0.74)}" height="96" rx="48" fill="${p.panel2}" stroke="${p.gold}" stroke-opacity=".85" stroke-width="2.2" filter="url(#storyShadow)"/>
-  <text x="${width / 2}" y="1560" text-anchor="middle" font-family="Arial, sans-serif" font-size="${(slide.footer ?? "").length > 40 ? 28 : 34}" font-weight="900" fill="${p.gold}">${esc(slide.footer ?? "Kaydet • Yorumlara yaz • Paylaş")}</text>
-  <text x="${width / 2}" y="1652" text-anchor="middle" font-family="Georgia, serif" font-size="27" letter-spacing="2" fill="${p.gold}" opacity=".9">GOLDMOODASTRO · goldmoodastro.com</text>
-</svg>`;
-}
-
 function artFrameSvg(width: number, height: number, size: number, top: number, slide: Slide) {
-  const p = palette(slide.variant);
+  const p = canonicalPalette(slide.variant);
   const left = Math.round((width - size) / 2);
   return `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">
   <defs>
@@ -422,8 +228,18 @@ async function renderSlide(fileName: string, slide: Slide, size: "post" | "story
     composites.push({ input: Buffer.from(artFrameSvg(width, height, artSize, top, slide)), left: 0, top: 0 });
     composites.push({ input: art, left: Math.round((width - artSize) / 2), top });
   }
+  const canonicalParams: CardParams = {
+    template: size === "story" ? "story" : "feed",
+    kicker: slide.kicker ?? (size === "story" ? "GOLDMOODASTRO" : "AĞUSTOS 2026"),
+    title: slide.title,
+    subtitle: slide.subtitle ?? "",
+    body: slide.body ?? "",
+    cta: slide.footer ?? "Kaydet • Yorumlara yaz • Paylaş",
+    variant: slide.variant ?? "deep",
+    brand: { name: "GOLDMOODASTRO", domain: "goldmoodastro.com" },
+  };
   composites.push({
-    input: Buffer.from(size === "story" ? storyOverlaySvg(slide, width, height) : overlaySvg(slide, width, height)),
+    input: Buffer.from(size === "story" ? canonicalStorySvg(canonicalParams) : canonicalFeedSvg(canonicalParams)),
     left: 0,
     top: 0,
   });

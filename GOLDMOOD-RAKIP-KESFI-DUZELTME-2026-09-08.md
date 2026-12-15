@@ -34,11 +34,11 @@ Kullanıcı: Instagram/Facebook'ta 12 ayrı burç paylaşımı istemiyor; mevcut
 - Mobil 390×844: yatay taşma yok, önizleme görüntüsü yüklü.
 - Boş queries: HTTP 400. GoldMood oturumuyla başka tenant sorgulama: HTTP 403.
 - API health: status ok / db ok. İki PM2 servisi online; hedef kaynak/dist checksum eşleşiyor. CSS flex/grid/rounded-xl çıktı içinde doğrulandı.
-- Görsel: `../ekosistem-sosyal-medya/output/playwright/goldmood-discovery-preview-fixed-20260908.png` incelendi. JS/dış kaynak kısıtları nedeniyle görüntü kısmi; bu açıkça etiketli.
+- Görsel: `../tanitio/output/playwright/goldmood-discovery-preview-fixed-20260908.png` incelendi. JS/dış kaynak kısıtları nedeniyle görüntü kısmi; bu açıkça etiketli.
 
 ## Yayın / geri dönüş
 
-Önceki kullanıcının tam deploy yetkisi kapsamında yalnız bu düzeltmelerin backend kaynak/dist dosyaları ve panel üretim paketi yayımlandı. Sunucu `vps-vistainsaat`; `/var/www/ekosistem-sosyal-medya`. Yedek `/var/www/tanitio-releases/discovery-fix-20260908-1800/previous-discovery.tgz` ve `previous-next`. Eski hashli statikler yeni pakette korundu. Env, sosyal üreticiler, şema ve diğer tenant verileri değiştirilmedi.
+Önceki kullanıcının tam deploy yetkisi kapsamında yalnız bu düzeltmelerin backend kaynak/dist dosyaları ve panel üretim paketi yayımlandı. Sunucu `vps-vistainsaat`; `/var/www/tanitio`. Yedek `/var/www/tanitio-releases/discovery-fix-20260908-1800/previous-discovery.tgz` ve `previous-next`. Eski hashli statikler yeni pakette korundu. Env, sosyal üreticiler, şema ve diğer tenant verileri değiştirilmedi.
 
 ## Açık sınırlar
 

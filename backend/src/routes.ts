@@ -15,7 +15,7 @@ export async function registerAllRoutes(app: FastifyInstance) {
       await registerGoldmoodAdmin(adminApi);
     }, { prefix: '/admin' });
 
-    // Dış tüketici (ekosistem sosyal medya) — salt-okuma, servis API key (X-Api-Key).
+    // Dış tüketici (Tanitio) — salt-okuma, servis API key (X-Api-Key).
     // Fail-closed: EXT_API_KEY yoksa requireServiceToken tüm istekleri 503 ile reddeder.
     await api.register(async (extApi) => {
       extApi.addHook('onRequest', requireServiceToken);

@@ -27,6 +27,7 @@ export type OrderContext = 'booking' | 'credits_purchase' | 'subscription_start'
 
 export type CompletePaidOrderResult =
   | { status: 'not_found' }
+  | { status: 'requires_review' }
   | { status: 'already_paid'; context: OrderContext; orderId: string }
   | { status: 'completed'; context: OrderContext; orderId: string; userId: string };
 
@@ -49,7 +50,7 @@ async function resolveGatewayId(providerSlug: string): Promise<string> {
 
 export async function completePaidOrder(args: {
   orderId: string;
-  providerSlug: string;         // 'stripe' | 'iyzico'
+  providerSlug: string;         // 'stripe' | 'iyzico' | 'shopier'
   transactionId: string;
   amount: string;               // "12.34" (majör birim)
   currency: string;
@@ -86,7 +87,9 @@ export async function completePaidOrder(args: {
           status = ${nextStatus},
           transaction_id = ${args.transactionId},
           updated_at = NOW(3)
-      WHERE id = ${order.id} AND payment_status <> 'paid'
+      WHERE id = ${order.id} AND ${args.providerSlug === 'shopier'
+        ? sql`payment_status = 'unpaid'`
+        : sql`payment_status <> 'paid'`}
     `);
     const affected = Number((updateResult as any)?.[0]?.affectedRows ?? (updateResult as any)?.affectedRows ?? 0);
     if (affected < 1) return; // paralel istek bizden önce tamamlamış
@@ -115,6 +118,10 @@ export async function completePaidOrder(args: {
   });
 
   if (!didUpdate) {
+    if (args.providerSlug === 'shopier') {
+      const [current] = await db.select({ payment_status: orders.payment_status }).from(orders).where(eq(orders.id, order.id)).limit(1);
+      if (current?.payment_status !== 'paid') return { status: 'requires_review' };
+    }
     return { status: 'already_paid', context, orderId: order.id };
   }
 
@@ -148,7 +155,9 @@ export async function completePaidOrder(args: {
       await activateSubscriptionForPaidOrder({
         userId: order.user_id,
         planId: notes.plan_id,
-        provider: args.providerSlug === 'stripe' ? 'stripe' : 'iyzipay',
+        // Shopier sells a single term rather than a recurring provider subscription.
+        // The actual payment provider remains on payments.gateway_id = shopier.
+        provider: args.providerSlug === 'stripe' ? 'stripe' : args.providerSlug === 'shopier' ? 'manual' : 'iyzipay',
         providerReferenceId: args.transactionId,
       });
     } catch (err) {

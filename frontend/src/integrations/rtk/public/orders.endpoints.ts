@@ -32,7 +32,7 @@ export const ordersPublicApi = baseApi.injectEndpoints({
 
     // Stripe Checkout (aktif ödeme sağlayıcısı) — ödeme onayı webhook'ta tamamlanır.
     initStripeCheckout: build.mutation<
-      { success: boolean; checkout_url: string; session_id: string },
+      { success: boolean; checkout_url: string; session_id: string; provider: 'stripe' | 'shopier'; amount: number; currency: string; order_id: string },
       { orderId: string; locale?: string }
     >({
       query: ({ orderId, locale }) => ({
@@ -40,6 +40,22 @@ export const ordersPublicApi = baseApi.injectEndpoints({
         method: 'POST',
         params: locale ? { locale } : undefined,
       }),
+    }),
+
+    getCheckoutStatus: build.query<{
+      order_id: string;
+      payment_status: string;
+      provider: 'stripe' | 'shopier' | null;
+      checkout_url: string | null;
+      amount: number | null;
+      currency: string | null;
+      shopier_state: string | null;
+    }, string>({
+      query: (orderId) => ({ url: `${BASE}/${encodeURIComponent(orderId)}/checkout`, method: 'GET' }),
+    }),
+
+    checkShopierCheckout: build.mutation<{ state: string }, string>({
+      query: (orderId) => ({ url: `${BASE}/${encodeURIComponent(orderId)}/shopier/check`, method: 'POST' }),
     }),
   }),
   overrideExisting: false,
@@ -51,4 +67,6 @@ export const {
   useListPaymentGatewaysQuery,
   useCreateForBookingMutation,
   useInitStripeCheckoutMutation,
+  useGetCheckoutStatusQuery,
+  useCheckShopierCheckoutMutation,
 } = ordersPublicApi;

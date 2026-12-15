@@ -1,0 +1,15 @@
+-- Shopier ödeme bekleme ekranı: tek kaynaklı TR/EN/DE metinleri.
+INSERT INTO site_settings (id, `key`, locale, value) VALUES
+('91055000-0000-4000-8000-000000000001','ui_payment_shopier_paid','*','{"label":{"tr":"Ödeme onaylandı","en":"Payment confirmed","de":"Zahlung bestätigt"}}'),
+('91055000-0000-4000-8000-000000000002','ui_payment_shopier_pending','*','{"label":{"tr":"Ödeme bekleniyor","en":"Payment pending","de":"Zahlung ausstehend"}}'),
+('91055000-0000-4000-8000-000000000003','ui_payment_shopier_paid_detail','*','{"label":{"tr":"Satın aldığınız hizmet hesabınıza tanımlandı.","en":"Your purchase is now in your account.","de":"Ihr Kauf ist jetzt in Ihrem Konto verfügbar."}}'),
+('91055000-0000-4000-8000-000000000004','ui_payment_shopier_pending_detail','*','{"label":{"tr":"Güvenli Shopier ödeme sayfasını yeni sekmede açın. Shopier ödemeyi onayladığında sonuç burada görünecek.","en":"Open the secure Shopier checkout in a new tab. This page will show the confirmed result after Shopier reports the payment.","de":"Öffnen Sie die sichere Shopier-Zahlungsseite in einem neuen Tab. Nach der Bestätigung durch Shopier erscheint das Ergebnis hier."}}'),
+('91055000-0000-4000-8000-000000000005','ui_payment_shopier_open','*','{"label":{"tr":"Shopier ile öde","en":"Open Shopier checkout","de":"Shopier-Zahlung öffnen"}}'),
+('91055000-0000-4000-8000-000000000006','ui_payment_shopier_check','*','{"label":{"tr":"Ödemeyi kontrol et","en":"Check payment","de":"Zahlung prüfen"}}'),
+('91055000-0000-4000-8000-000000000007','ui_payment_shopier_account','*','{"label":{"tr":"Hesabıma git","en":"Go to account","de":"Zum Konto"}}'),
+('91055000-0000-4000-8000-000000000008','ui_payment_shopier_refunded','*','{"label":{"tr":"Bu ödeme iade edildi.","en":"This payment was refunded.","de":"Diese Zahlung wurde erstattet."}}'),
+('91055000-0000-4000-8000-000000000009','ui_payment_shopier_review','*','{"label":{"tr":"Ödeme inceleniyor","en":"Payment under review","de":"Zahlung wird geprüft"}}'),
+('91055000-0000-4000-8000-000000000010','ui_payment_shopier_review_detail','*','{"label":{"tr":"Sağlayıcı inceleme gerektiren bir ödeme bildirdi. Lütfen yeniden ödeme yapmayın; destek ekibiyle iletişime geçin.","en":"The provider reported a payment that needs manual review. Please contact support and do not pay again.","de":"Der Anbieter hat eine Zahlung gemeldet, die manuell geprüft werden muss. Bitte zahlen Sie nicht erneut und kontaktieren Sie den Support."}}'),
+('91055000-0000-4000-8000-000000000011','ui_payment_shopier_unavailable','*','{"label":{"tr":"Ödeme kullanılamıyor","en":"Payment unavailable","de":"Zahlung nicht verfügbar"}}'),
+('91055000-0000-4000-8000-000000000012','ui_payment_shopier_unavailable_detail','*','{"label":{"tr":"Bu ödeme bağlantısı artık kullanılamıyor. Tekrar denemeden önce hesabınızdaki durumu kontrol edin.","en":"This checkout is no longer available. Please check your account before trying again.","de":"Dieser Zahlungslink ist nicht mehr verfügbar. Prüfen Sie bitte Ihr Konto, bevor Sie es erneut versuchen."}}')
+ON DUPLICATE KEY UPDATE value = VALUES(value);

@@ -233,7 +233,6 @@ const AboutPageContent: React.FC = () => {
               title={uiX('ui_extra_b2_about_founder_title', 'GoldMoodAstro Founder')}
               bio={copy.authorBio}
               expertise={['Product', 'Astrology Platform', 'Spiritual Guidance']}
-              certificates={['Swiss Ephemeris', 'Rider-Waite-Smith']}
             />
           </div>
 

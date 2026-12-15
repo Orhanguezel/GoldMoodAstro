@@ -81,4 +81,4 @@ echo "   $((total-fail))/$total canlida erisilebilir"
 [[ $fail -eq 0 ]] || exit 1
 
 echo "==> ✅ Tamam. Motoru calistir:"
-echo "   cd ../ekosistem-sosyal-medya/backend && bun run scripts/goldmood-monthly-content.ts --dry --days 21"
+echo "   cd ../tanitio/backend && bun run scripts/goldmood-monthly-content.ts --dry --days 21"

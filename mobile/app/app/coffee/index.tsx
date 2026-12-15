@@ -140,8 +140,6 @@ export default function CoffeeScreen() {
       interval = setInterval(() => {
         setTimeLeft(prev => prev - 1);
       }, 1000);
-    } else if (timeLeft === 0) {
-      setTimerActive(false);
     }
     return () => {
       if (interval) clearInterval(interval);
@@ -448,4 +446,3 @@ export default function CoffeeScreen() {
     </View>
   );
 }
-

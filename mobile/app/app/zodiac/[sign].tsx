@@ -128,10 +128,7 @@ export default function ZodiacDetailScreen() {
   };
 
   useEffect(() => {
-    if (!signKey) {
-      setLoading(false);
-      return;
-    }
+    if (!signKey) return;
     let cancelled = false;
     const loadData = async () => {
       setLoading(true);
@@ -152,13 +149,13 @@ export default function ZodiacDetailScreen() {
         if (!cancelled) setLoading(false);
       }
     };
-    void loadData();
+    void Promise.resolve().then(loadData);
     return () => {
       cancelled = true;
     };
   }, [signKey]);
 
-  if (loading) {
+  if (loading && signKey) {
     return (
       <View style={styles.container}>
         <SafeAreaView style={styles.safe}>
