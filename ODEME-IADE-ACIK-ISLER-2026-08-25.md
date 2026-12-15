@@ -1,8 +1,8 @@
 # Ödeme/İade — Açık İşler ve Durum Notu (2026-08-25)
 
-> Bu not ekosistem-sosyal-medya (Tanitio) oturumundan bırakıldı. O gün bu repoda
+> Bu not Tanitio oturumundan bırakıldı. O gün bu repoda
 > yapılan işin kaydı + goldmood oturumunda MUTLAKA ele alınacak açık işler.
-> İlgili Tanitio süreci: `ekosistem-sosyal-medya/ODEME-CANLIYA-ALMA-CHECKLIST-2026-08-25.md`.
+> İlgili Tanitio süreci: `tanitio/ODEME-CANLIYA-ALMA-CHECKLIST-2026-08-25.md`.
 
 ## O gün yapılanlar (canlıda, commit `025f235`)
 

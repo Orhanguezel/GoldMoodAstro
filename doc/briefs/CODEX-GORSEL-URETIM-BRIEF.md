@@ -1,7 +1,7 @@
 # CODEX GÖREV — Sosyal Medya & Site Görselleri Üretimi
 
 > **Hazırlayan:** Claude Code · **Tarih:** 2026-07-19
-> **Bağlam:** `../ekosistem-sosyal-medya/docs/GOLDMOOD-VIRAL-ICERIK-GENISLETME-2026-07-19.md`
+> **Bağlam:** `../tanitio/docs/GOLDMOOD-VIRAL-ICERIK-GENISLETME-2026-07-19.md`
 > **Neden:** Sosyal medya otomasyonu kahve falı gönderisine yengeç burcu resmi koyuyordu —
 > çünkü bu konular için görsel yok. İçerik havuzu derin (78 tarot + 101 rüya + 50 kahve
 > sembolü), tek eksik görsel.

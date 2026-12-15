@@ -189,7 +189,7 @@ export async function handleGetReading(req: FastifyRequest, reply: FastifyReply)
 /**
  * Tum sembolleri listeler — PUBLIC, auth yok.
  *
- * Sosyal medya otomasyonu (ekosistem-sosyal-medya) gunluk seri icerikleri bu listeden
+ * Sosyal medya otomasyonu (tanitio) gunluk seri icerikleri bu listeden
  * uretir; ayrica her sembol icin ayri SEO sayfasi acmayi mumkun kilar. Sadece POST
  * (cekme) uclari vardi, listeleme yoktu.
  */

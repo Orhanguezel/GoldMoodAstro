@@ -6,7 +6,7 @@ import { getCards } from '@goldmood/shared-backend/modules/tarot/repository';
 import { assertSafeTelegramText, generateTelegramDrafts, parseTelegramWeek } from './telegram-drafts';
 
 /**
- * Dış tüketici (ekosistem sosyal medya) için salt-okuma veri uçları.
+ * Dış tüketici (Tanitio) için salt-okuma veri uçları.
  * Prefix `/ext` altında monte edilir (routes.ts) → tam yol `/api/ext/...`.
  * Grup seviyesinde `requireServiceToken` (X-Api-Key) korur.
  *

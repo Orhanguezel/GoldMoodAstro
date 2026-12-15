@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2560" height="1440" viewBox="0 0 2560 1440">
+  <defs>
+    <radialGradient id="night" cx="50%" cy="48%" r="75%">
+      <stop offset="0" stop-color="#2F2544"/>
+      <stop offset="0.58" stop-color="#171321"/>
+      <stop offset="1" stop-color="#0A0910"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#9C7C3E"/>
+      <stop offset="0.48" stop-color="#F0D895"/>
+      <stop offset="1" stop-color="#B9944D"/>
+    </linearGradient>
+  </defs>
+  <rect width="2560" height="1440" fill="url(#night)"/>
+  <g fill="none" stroke="#C9A961" opacity="0.22">
+    <circle cx="1280" cy="720" r="810" stroke-width="2"/>
+    <circle cx="1280" cy="720" r="910" stroke-width="1.5"/>
+    <circle cx="1280" cy="720" r="1010" stroke-width="1"/>
+    <path d="M0 720H2560M1280 0V1440" stroke-width="1"/>
+    <path d="M-30 1140C520 810 815 790 1280 720S2040 510 2590 300" stroke-width="2"/>
+  </g>
+  <g fill="#E4C97E" opacity="0.75">
+    <circle cx="210" cy="240" r="4"/><circle cx="380" cy="1090" r="3"/><circle cx="2260" cy="210" r="4"/>
+    <circle cx="2340" cy="1130" r="3"/><circle cx="690" cy="210" r="2.5"/><circle cx="1900" cy="1220" r="2.5"/>
+    <path d="M468 347l9 31 31 9-31 9-9 31-9-31-31-9 31-9z"/>
+    <path d="M2200 960l8 27 27 8-27 8-8 27-8-27-27-8 27-8z"/>
+    <path d="M2090 336l6 20 20 6-20 6-6 20-6-20-20-6 20-6z"/>
+  </g>
+  <g fill="none" stroke="url(#gold)" opacity="0.7">
+    <path d="M508 548H2052M508 892H2052" stroke-width="2"/>
+    <path d="M570 720h180M1810 720h180" stroke-width="1"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="1280" y="715" fill="url(#gold)" font-family="DejaVu Serif,serif" font-size="116" font-weight="bold" letter-spacing="9">GOLDMOOD ASTRO</text>
+    <text x="1280" y="790" fill="#F5F0E6" font-family="DejaVu Sans,sans-serif" font-size="40" letter-spacing="3">ASTROLOJİ · TAROT · NUMEROLOJİ</text>
+    <text x="1280" y="860" fill="#C9C2B5" font-family="DejaVu Sans,sans-serif" font-size="30" letter-spacing="2">goldmoodastro.com</text>
+  </g>
+  <g fill="#E4C97E" opacity="0.9">
+    <path d="M1280 468l9 29 29 9-29 9-9 29-9-29-29-9 29-9z"/>
+    <circle cx="1280" cy="506" r="67" fill="none" stroke="url(#gold)" stroke-width="1.5" opacity="0.6"/>
+  </g>
+</svg>

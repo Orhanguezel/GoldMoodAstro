@@ -15,7 +15,33 @@
 - [x] Tanitio panelinde haftalık üretim ve ikinci deneme akışı 1440 ve 390 pikselde test verisiyle doğrulandı.
 - [x] Canlı ayarlarla metin ve fotoğraf gönderim istekleri doğrulandı. Testte Telegram gönderimi simüle edildi.
 - [x] Büyüme Günlüğü / Hikâye kaydı 785 okundu.
-- [ ] Düzenleyen kişi ilk paylaşımı onayladığında Telegram içindeki teslimatı doğrula.
+- [x] Onaylı “Şimdiden mutlu yıllar” fotoğrafı GoldMoodAstro grubunda 6 Aralık 2026’da yayımlandı. Telegram Bot API mesaj 433 ve Büyüme Günlüğü 797 ile doğrulandı.
+
+## 6 Aralık 2026 — Instagram ve Telegram Ortak Pilotu
+
+- [x] 49 Instagram ve 5 Telegram taslağı incelendi ve arşive alındı.
+- [x] Rakip Keşfi, altı rakip analizi ve Google Trends yeniden çalıştırıldı. Tanitio strateji revizyonu 4 kaydedildi.
+- [x] Üç ortak konu için Instagram 3113, 3115, 3117 ve Telegram 3114, 3116, 3118 taslakları oluşturuldu.
+- [x] Fatma Güçlü’nün mevcut kaydıyla yeni Reel kurgusunun ve iki kaydırmalı serinin medya dosyaları doğrulandı.
+- [x] Büyüme Günlüğü kayıtları 787 ve 788 okundu.
+- [ ] Pilot taslakları yayın onayından sonra zamanla ve iki platformun sonuçlarını ortak ölçüm pencerelerinde kaydet.
+
+[Pilot, dayanaklar ve taslak bağlantıları](./reports/goldmoodastro-sosyal-strateji-pilotu-2026-12-06.md)
+
+### Canlı Instagram denetiminden sonra
+
+- [x] Meta üzerinden 71 yayın ve Betiloji ile Ms Astro’nun son dört kapağı incelendi.
+- [x] Yakın tekrarlar ayıklandı. Aynı altı taslak sinastri orb hesabı, 9 Aralık yeniayı ve rüya günlüğü olarak yenilendi.
+- [x] Üç özgün ImageGen görseli ve bunlarla hazırlanan dokuz medya dosyası doğrulandı. Büyüme Günlüğü kaydı 790 okundu.
+
+## 6–31 Aralık 2026 — Günlük İçerik Takvimi
+
+- [x] Swiss Ephemeris ve GoldMoodAstro motorlarıyla 26 gün için birer konu seçildi. Ay fazları, gündönümü ve gezegen hareketleri takvimde kendi günlerine yerleştirildi.
+- [x] 26 Telegram görselli taslağı ve 26 Instagram Reel’i Tanitio’da ilgili tarihe bağlandı. Üç pilot eşleşme aynı kayıtlarla devam ediyor.
+- [x] 23 yeni ImageGen görseli üretildi. 26 kapak ve 26 Reel dosyasının canlı bağlantısı doğrulandı. Büyüme Günlüğü kaydı 795 okundu.
+- [ ] Yayın onayından sonra Telegram’daki teslimatı ve bağlantı tıklamalarını doğrula.
+
+[26 günlük takvim ve taslak bağlantıları](./reports/goldmoodastro-aralik-2026-icerik-takvimi.md)
 
 ## Faz 0 — Teknik Bağlantı (Ağustos 2026 Kurulum Kaydı)
 

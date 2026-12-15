@@ -5,7 +5,7 @@ import { db } from '@/social/db/client';
 import { socialPosts } from '@/social/db/schema';
 
 /**
- * 1a — İÇERİK KATALOĞU (dış tüketici: ekosistem sosyal medya).
+ * 1a — İÇERİK KATALOĞU (dış tüketici: Tanitio).
  *
  * Kaynak: goldmood'un KENDİ DB'sindeki social_posts (goldmood posting cron'unun
  * yazdığı + yayın sonrası platform post id'sini kaydettiği tablo).

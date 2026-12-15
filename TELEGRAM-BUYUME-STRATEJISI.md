@@ -11,6 +11,10 @@
 
 ## Haftalık İçerik Üretimi
 
+Aralık pilotunda içerikler Instagram ve Telegram için aynı konu etrafında hazırlanır. Instagram’da bir Reel ve iki kaydırmalı gönderi, Telegram’da bunlara eşlik eden üç kısa alıştırma kullanılır. Canlı hesap incelemesinin ardından pilot sinastri orb hesabı, 9 Aralık yeniayı ve rüyada anahtarın eylemini not alma konularıyla güncellendi. Daha önce işlenen bir tema, yeni örnek, yeni soru veya farklı hesap kullandığında yeniden ele alınabilir. [Aralık pilotu ve Tanitio kayıtları](./reports/goldmoodastro-sosyal-strateji-pilotu-2026-12-06.md)
+
+Telegram’da tek başına haftalık paket hazırlamak gerektiğinde panelin mevcut üretim akışı kullanılabilir.
+
 1. [Tanitio Telegram Taslakları](https://tanitio.com/social/telegram?tenantKey=goldmoodastro&tab=drafts) sayfasında GoldMoodAstro projesini aç.
 2. Pazartesi tarihini seçip **Haftalık taslak oluştur** düğmesini kullan. Aynı haftayı yeniden seçmek mevcut taslakları korur.
 3. Pazartesi açılışını, tarot seçimini, cuma soru kutusunu ve pazar özetini düzenle. Hafta yeniay veya dolunay içeriyorsa motor o güne de taslak ekler.

@@ -2,6 +2,17 @@
 
 Bu dosya Codex'in okuyup çalıştığı talimat dosyasıdır.
 
+## Web + mobil birlikte denetim kuralı (2026-10-03)
+
+Kullanıcı veya danışman hesabı, dashboard, randevu, hizmet, ödeme, kredi,
+müsaitlik, mesaj, bildirim ve tema/i18n denetimlerinde `frontend/` ve Expo
+`mobile/app/` birlikte incelenir. Aynı verinin iki yüzeydeki API kaynağı,
+durum/rol kuralları, hata ve boş durumları, para birimi ve dil karşılaştırılır.
+Mobil, web sekmelerinin kopyası olarak tasarlanmaz; 320/390 px gezinme ve
+gerçek cihaz kabulü ayrıca değerlendirilir. Kod/build, canlı web ve mobil cihaz
+kabulü ayrı kanıt olarak raporlanır. Başlangıç karşılaştırması:
+[`reports/web-mobil-dashboard-hesap-denetimi-2026-10-03.md`](reports/web-mobil-dashboard-hesap-denetimi-2026-10-03.md).
+
 > **🔴 AKTİF GÖREV PAKETİ (2026-08-29):** SEO düzeltme & iyileştirme paketi —
 > [`doc/plans/seo-duzeltme-paketi-2026-08-29.md`](doc/plans/seo-duzeltme-paketi-2026-08-29.md).
 > Uyum sayfaları öksüz (iç link yok, hub 404) + varyant URL kopyaları +
@@ -1060,3 +1071,9 @@ başlangıç seçer. Availability dinamik hesaplanır (mesai − randevular − 
 resource_slots grid'i yeni akışta kullanılmaz (INT-T8'e kadar eski endpoint yaşar).
 Task ID: INT-T1..T9. **INT-T3 (FOR UPDATE çakışma kilidi) pazarlıksız** — yoksa çifte
 rezervasyon olur. Sıra: T1→T2→T3 backend, sonra T5→T6 frontend, T4/T7 paralel, T8 en son.
+
+## Derleme çıktıları ve disk kullanımı
+
+VPS’de önceki yayın ve panel dizinlerinde 8 ek Next klasörü yaklaşık 1,80 GiB kaplıyor. Ön yüz ve panelde geri dönüş dosyalarını etkin sürüm ve yayın kaydıyla eşleştir.
+
+Bu çalışma alanı için envanter ve ölçüm bilgileri üst dizindeki `DERLEME-VE-DISK.md` dosyasındadır.

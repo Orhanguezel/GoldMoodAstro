@@ -2,7 +2,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { createHash, timingSafeEqual } from 'node:crypto';
 
 /**
- * Dış tüketici (ekosistem sosyal medya backend'i) için servisten-servise auth.
+ * Dış tüketici (Tanitio backend'i) için servisten-servise auth.
  * Statik, rotate edilebilir API key(ler). Header: `X-Api-Key` veya `Authorization: Bearer`.
  *
  * FAIL-CLOSED: EXT_API_KEY set edilmemişse HİÇBİR istek geçmez (403/503). Secret

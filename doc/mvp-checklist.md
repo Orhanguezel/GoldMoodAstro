@@ -1524,6 +1524,9 @@ FAZ 11 (Video)       → en son, FAZ 7+10 stable olunca
 
 ### T19-3 — Faz 3: Admin Panel (Claude Code + Antigravity) ✅
 
+- [x] 2026-12-05 GoldMoodAstro OpenAI GPT-6 Luna bağlantısı: canlı admin sohbet ayarları, model bağlantı testi ve kullanım raporu doğrulandı. Kahve ve rüya girişleri onarıldı. TR/EN/DE güncel burç dönemleri için 144 kayıt üretildi.
+- [x] 2026-12-05 AI kullanım ve faturalandırma ekranı, OSGB kullanım akışı temel alınarak aylık filtre, günlük grafik, son çağrılar ve Anthropic arşivi ile güncellendi. OpenAI kullanım ve fatura bağlantıları eklendi.
+
 - [x] `/admin/llm-prompts` — list + edit:
   - System prompt + user template büyük textarea (Mustache placeholder helper)
   - Provider/model dropdown (anthropic/openai/azure/local — backend ENUM ile uyumlu), temperature slider, max_tokens
