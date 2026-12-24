@@ -2,7 +2,7 @@
 # =============================================================================
 # Sunucu adımı: işçi bilgisayarda derlenmiş çıktıyı devreye alır. deploy/deploy.sh çağırır, elle çalıştırılmaz.
 #   ssh <sunucu> 'bash -s -- <commit>' < scripts/vps-deploy.sh
-# Beklenen hazır çıktılar: backend/dist-yeni, admin_panel/.next-build, frontend/.next-build
+# Beklenen hazır çıktılar: backend/dist-yeni, admin_panel/.next-build, frontend/.next-build ve temiz kurulmuş paketler (.paketler)
 # Sunucuda derleme yapılmaz. Sağlık denetimi düşerse önceki kod ve önceki çıktılar geri konur.
 # =============================================================================
 export LC_ALL=C
@@ -25,7 +25,7 @@ if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
   echo "HATA: sunucuda commit'lenmemis degisiklik var:"; git status --short --untracked-files=no; exit 1
 fi
 
-[ -n "$(ls -A backend/dist-yeni)" ] && [ -s admin_panel/.next-build/BUILD_ID ] && [ -s frontend/.next-build/BUILD_ID ] \
+[ -d .paketler/yeni/node_modules ] && [ -n "$(ls -A backend/dist-yeni)" ] && [ -s admin_panel/.next-build/BUILD_ID ] && [ -s frontend/.next-build/BUILD_ID ] \
   || { echo "HATA: hazir cikti eksik, calisan surum degismedi"; exit 1; }
 
 PREV="$(git rev-parse HEAD)"
@@ -61,13 +61,13 @@ rollback() {
     read -r dir live prev <<<"$s"
     if [ -d "$dir/$prev" ]; then rm -rf "${dir:?}/$live"; mv "$dir/$prev" "$dir/$live"; fi
   done
-  bun install --frozen-lockfile || true
+  bash .paketler/tasi.sh geri && bash .paketler/tasi.sh temizle || echo "HATA: önceki paketler geri konamadı"
   reload goldmoodastro-backend backend; reload goldmoodastro-admin admin_panel; reload goldmoodastro-frontend frontend
   exit 1
 }
 trap rollback ERR
 
-bun install --frozen-lockfile
+bash .paketler/tasi.sh gec
 broken="$(find admin_panel/.next-build frontend/.next-build -xtype l -print -quit)"
 [ -z "$broken" ] || { echo "Ciktida kurulu olmayan pakete baglanti var: $broken"; false; }
 
@@ -87,5 +87,6 @@ done
 health_ok
 trap - ERR
 pm2 save >/dev/null
+bash .paketler/tasi.sh temizle
 echo "Yayin tamam: $(git rev-parse --short HEAD)"
 pm2 list | grep goldmood || true

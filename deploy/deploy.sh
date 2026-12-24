@@ -36,4 +36,5 @@ build frontend/.next .next-build -- "$next" & jobs+=($!)
 failed=0; for j in "${jobs[@]}"; do wait "$j" || failed=1; done
 [[ "$failed" == 0 ]] || { echo "Derleme başarısız, çalışan sürüm değişmedi" >&2; exit 1; }
 [[ "${YALNIZ_DERLE:-0}" != 1 ]] || { echo "Yalnız derlendi, sunucu değişmedi"; exit 0; }
+lola-paketler "$TARGET" "$REMOTE" "$SHA"
 ssh -o BatchMode=yes -o ServerAliveInterval=30 "$TARGET" "bash -s -- '$SHA'" < "$ROOT/scripts/vps-deploy.sh"
