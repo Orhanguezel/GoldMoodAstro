@@ -28,6 +28,8 @@ fi
 [ -d .paketler/yeni/node_modules ] && [ -n "$(ls -A backend/dist-yeni)" ] && [ -s admin_panel/.next-build/BUILD_ID ] && [ -s frontend/.next-build/BUILD_ID ] \
   || { echo "HATA: hazir cikti eksik, calisan surum degismedi"; exit 1; }
 
+bash .paketler/tasi.sh dene backend dist-yeni
+
 PREV="$(git rev-parse HEAD)"
 echo "Onceki surum: $PREV"
 git fetch -q origin main
@@ -56,12 +58,13 @@ health_ok() {
 rollback() {
   trap - ERR
   echo "HATA: yayin tamamlanamadi, onceki surume donuluyor ($PREV)"
-  git reset -q --hard "$PREV"
   for s in "${swapped[@]}"; do
     read -r dir live prev <<<"$s"
     if [ -d "$dir/$prev" ]; then rm -rf "${dir:?}/$live"; mv "$dir/$prev" "$dir/$live"; fi
   done
   bash .paketler/tasi.sh geri && bash .paketler/tasi.sh temizle || echo "HATA: önceki paketler geri konamadı"
+  # Ortak kaynak (packages/) paketlerle taşınır; Git en son döner ki eski içeriği geri yazsın.
+  git reset -q --hard "$PREV"
   reload goldmoodastro-backend backend; reload goldmoodastro-admin admin_panel; reload goldmoodastro-frontend frontend
   exit 1
 }
