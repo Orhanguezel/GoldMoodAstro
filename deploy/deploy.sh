@@ -30,7 +30,8 @@ build() { lola-site-derle "$TARGET" "$REMOTE" "$SHA" "$@"; }
 next='bun run build && bash ../scripts/fix-dotdot-chunks.sh . .next'
 jobs=()
 build backend/dist dist-yeni -- 'bun run build' & jobs+=($!)
-build admin_panel/.next .next-build -- "$next" & jobs+=($!)
+# Paneldeki yerel adres yalnız tarayıcı testinin ayarıdır, derleme okumaz.
+build admin_panel/.next .next-build --kapali 3094 -- "$next" & jobs+=($!)
 build frontend/.next .next-build -- "$next" & jobs+=($!)
 failed=0; for j in "${jobs[@]}"; do wait "$j" || failed=1; done
 [[ "$failed" == 0 ]] || { echo "Derleme başarısız, çalışan sürüm değişmedi" >&2; exit 1; }
