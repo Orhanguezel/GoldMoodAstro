@@ -140,12 +140,13 @@ index.ts
 
 Production: <https://goldmoodastro.com> (admin: <https://admin.goldmoodastro.com>)
 
-Deploy manuel — GitHub Actions kullanilmiyor. Scripts: `deploy/`
+Derleme seçili işçi bilgisayarda yapılır, GitHub'da ya da sunucuda derleme yoktur. Push canlıyı değiştirmez, yayın elle başlatılır.
 
 | Komut | Aciklama |
 |-------|----------|
 | `./deploy/provision-vps.sh` | Bir kerelik VPS kurulumu (idempotent) |
-| `./deploy/deploy.sh [backend\|admin\|frontend\|all] [--seed\|--fresh-seed]` | Build + pm2 reload |
+| `./deploy/deploy.sh` | İşçide derle, sunucuda devreye al. Sağlık denetimi düşerse geri dön |
+| `./deploy/deploy.sh --yalniz-derle` | Yalnız derle, sunucuya gönderme |
 | `./deploy/sync-env.sh` | `backend/.env` (VPS) yenile (3rd-party credentials degisiminde) |
 | `./deploy/setup-backup.sh [--run-now]` | DB backup cron (gunluk 03:00 UTC, 7 gun retention) |
 | `./deploy/logs.sh [backend\|admin\|frontend\|nginx\|backup\|sshd] [-n N] [-f]` | Log shortcut |

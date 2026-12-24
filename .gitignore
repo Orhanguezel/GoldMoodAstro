@@ -232,3 +232,5 @@ project.portfolio.private.json
 # Deploy geçici build dizinleri (vps-deploy.sh: geçici dizine build + takas)
 .next-build/
 .next-prev/
+backend/dist-yeni/
+backend/dist-prev/

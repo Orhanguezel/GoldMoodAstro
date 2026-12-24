@@ -1,0 +1,20 @@
+{
+  "adimlar": [
+    {
+      "ad": "Sunucu derlemesi",
+      "komut": "cd backend && bun run build"
+    },
+    {
+      "ad": "Panel tip denetimi",
+      "komut": "cd admin_panel && bun x tsc --noEmit"
+    },
+    {
+      "ad": "Tema ve içerik denetimleri",
+      "komut": "bun run check:theme && cd frontend && bun run theme:guard && bun run theme:drift-check && bun run relax:drift-check && bun run relax:asset-guard"
+    },
+    {
+      "ad": "Site tip denetimi",
+      "komut": "cd frontend && bun x tsc --noEmit"
+    }
+  ]
+}

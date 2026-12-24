@@ -59,16 +59,15 @@ Yaptığı işler: apt update + install, Bun, Node 22 (NodeSource), PM2, MySQL D
 
 ### `deploy/deploy.sh`
 
-Her deploy'da çalıştırılır. rsync + bun install + build + pm2 (re)start.
+Derlemeyi seçili işçi bilgisayarlarda yapar, hazır çıktıyı sunucuya koyar ve `scripts/vps-deploy.sh` ile devreye alır.
+Sunucuda derleme yapılmaz. Sağlık denetimi düşerse önceki kod ve çıktı geri konur.
 
 ```bash
-./deploy/deploy.sh                    # backend + admin + frontend (full)
-./deploy/deploy.sh backend            # sadece backend
-./deploy/deploy.sh admin              # sadece admin
-./deploy/deploy.sh frontend           # sadece frontend
-./deploy/deploy.sh --seed             # full + db:seed:nodrop
-./deploy/deploy.sh --fresh-seed       # full + DROP + seed (DİKKAT: prod data silinir)
+./deploy/deploy.sh                  # derle ve yayınla
+./deploy/deploy.sh --yalniz-derle   # yalnız derle, sunucuya gönderme
 ```
+
+Seed yayının parçası değildir. Şema dosyası sunucuda `bun src/db/index.ts --no-drop --only=<dosya>` ile uygulanır.
 
 ### `deploy/sync-env.sh`
 
@@ -141,8 +140,8 @@ EOF
 # 3. VPS provisioning
 ./deploy/provision-vps.sh
 
-# 4. İlk deploy (DB tablolarını oluşturmak için fresh seed)
-./deploy/deploy.sh --fresh-seed
+# 4. İlk yayın. Tablolar yalnız boş veritabanında, sunucudaki backend dizininde `bun run db:seed` ile kurulur
+./deploy/deploy.sh
 
 # 5. Backup cron kur
 ./deploy/setup-backup.sh --run-now
