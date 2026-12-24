@@ -16,6 +16,7 @@ import { MODULES, type ModuleKey, isModuleKey } from './moduleManifest';
 
 // INSERT value escape
 import { escape as sqlEscape } from 'mysql2';
+import { isLoopbackHost } from '../../db/loopback';
 
 /* ---------------- DB config / pool ---------------- */
 
@@ -35,6 +36,7 @@ function pool(): Pool {
   const cfg = DB();
   _pool = createPool({
     host: cfg.host,
+    allowPublicKeyRetrieval: isLoopbackHost(cfg.host),
     port: cfg.port,
     user: cfg.user,
     password: cfg.password,

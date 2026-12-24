@@ -7,6 +7,7 @@ import mysql from 'mysql2/promise';
 import bcrypt from 'bcryptjs';
 import { env } from '@/core/env';
 import { cleanSql, splitStatements, logStep } from './utils';
+import { isLoopbackHost } from '@/db/loopback';
 
 // ESM için __dirname/__filename
 const __filename = fileURLToPath(import.meta.url);
@@ -47,7 +48,7 @@ async function dropAndCreate(root: mysql.Connection) {
 async function createRoot(): Promise<mysql.Connection> {
   const socketMode = env.DB.host.startsWith('/');
   return mysql.createConnection({
-    ...(socketMode ? { socketPath: env.DB.host } : { host: env.DB.host, port: env.DB.port }),
+    ...(socketMode ? { socketPath: env.DB.host } : { host: env.DB.host, allowPublicKeyRetrieval: isLoopbackHost(env.DB.host), port: env.DB.port }),
     user: env.DB.user,
     password: env.DB.password,
     multipleStatements: true,
@@ -57,7 +58,7 @@ async function createRoot(): Promise<mysql.Connection> {
 async function createConnToDb(): Promise<mysql.Connection> {
   const socketMode = env.DB.host.startsWith('/');
   return mysql.createConnection({
-    ...(socketMode ? { socketPath: env.DB.host } : { host: env.DB.host, port: env.DB.port }),
+    ...(socketMode ? { socketPath: env.DB.host } : { host: env.DB.host, allowPublicKeyRetrieval: isLoopbackHost(env.DB.host), port: env.DB.port }),
     user: env.DB.user,
     password: env.DB.password,
     database: env.DB.name,

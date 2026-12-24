@@ -27,6 +27,7 @@ import { randomBytes } from "node:crypto";
 import { runMysqlDumpAll, tmpFilePath, rmSafe } from "./helpers";
 // ❗ Fallback dump için (INSERT value escape)
 import { escape as sqlEscape } from "mysql2";
+import { isLoopbackHost } from "../../db/loopback";
 
 const fetchAny: typeof fetch = (globalThis as any).fetch;
 
@@ -48,6 +49,7 @@ function pool(): Pool {
   const cfg = DB();
   _pool = createPool({
     host: cfg.host,
+    allowPublicKeyRetrieval: isLoopbackHost(cfg.host),
     port: cfg.port,
     user: cfg.user,
     password: cfg.password,

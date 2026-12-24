@@ -9,6 +9,7 @@ import { env } from '../../core/env';
 import { createPool, type Pool, type RowDataPacket } from 'mysql2/promise';
 import { z } from 'zod';
 import { MODULES, type ModuleKey } from './moduleManifest';
+import { isLoopbackHost } from '../../db/loopback';
 
 function DB() {
   return {
@@ -26,6 +27,7 @@ function pool(): Pool {
   const cfg = DB();
   _pool = createPool({
     host: cfg.host,
+    allowPublicKeyRetrieval: isLoopbackHost(cfg.host),
     port: cfg.port,
     user: cfg.user,
     password: cfg.password,
