@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # GoldMoodAstro yayını. Derleme seçili işçi bilgisayarlarda yapılır (lola-site-derle), sunucu yalnız hazır çıktıyı devreye alır.
-#   ./deploy/deploy.sh                 derler ve yayınlar (koordinatör kilidi gerekir)
+#   ./deploy/deploy.sh                 derler ve yayınlar (sunucunun yayın kilidi gerekir)
 #   ./deploy/deploy.sh --yalniz-derle  derler, sunucuya hiçbir şey göndermez
 # Şema ve içerik seed'i yayının parçası değildir, tam seed panelde girilen veriyi ezer.
 export LC_ALL=C.UTF-8
@@ -24,6 +24,7 @@ git fetch -q origin main
 SHA="$(git rev-parse HEAD)"
 [[ "$SHA" == "$(git rev-parse origin/main)" && -z "$(git status --porcelain --untracked-files=no)" ]] ||
   { echo "Yalnız temiz ve GitHub ile aynı main yayınlanır" >&2; exit 1; }
+[[ "${YALNIZ_DERLE:-0}" == 1 ]] || "$ROOT/../calisma-plani/yayin-kapisi" "${LOLA_ARAC:?LOLA_ARAC gerekli}" "$TARGET" >/dev/null
 
 build() { lola-site-derle "$TARGET" "$REMOTE" "$SHA" "$@"; }
 # Adı ".." içeren parçayı Next 404 verir, derleme sonrası düzeltilir (scripts/fix-dotdot-chunks.sh).
