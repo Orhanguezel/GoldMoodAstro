@@ -4,6 +4,7 @@
 // =============================================================
 
 import { z } from 'zod';
+import { patchOf } from '../_shared/patch-schema';
 import { boolLike, uuid36Schema } from '../_shared';
 import { resourceTypeEnum } from '../_shared/resources';
 
@@ -32,15 +33,14 @@ export const createResourceAdminBodySchema = z.object({
 });
 export type CreateResourceAdminBody = z.infer<typeof createResourceAdminBodySchema>;
 
-export const updateResourceAdminBodySchema = z
+export const updateResourceAdminBodySchema = patchOf(z
   .object({
     type: ResourceTypeEnum.optional().nullable(),
     title: z.string().trim().min(1).max(255).optional().nullable(),
     capacity: z.coerce.number().int().min(1).max(999).optional().nullable(),
     external_ref_id: uuid36Schema.optional().nullable(),
     is_active: boolLike.optional(),
-  })
-  .partial();
+  }));
 export type UpdateResourceAdminBody = z.infer<typeof updateResourceAdminBodySchema>;
 
 export const listResourcesPublicQuerySchema = z.object({

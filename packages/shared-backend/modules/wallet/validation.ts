@@ -8,7 +8,7 @@ export const depositSchema = z.object({
 });
 
 export const adminAdjustSchema = z.object({
-  user_id: z.string().uuid(),
+  user_id: z.string().guid(),
   type: z.enum(["credit", "debit"]),
   amount: z.number().positive(),
   purpose: z.string().min(1),

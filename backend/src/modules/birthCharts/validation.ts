@@ -25,8 +25,8 @@ export const createBirthChartSchema = z.object({
 );
 
 export const synastrySchema = z.object({
-  chart_a_id: z.string().uuid(),
-  chart_b_id: z.string().uuid(),
+  chart_a_id: z.string().guid(),
+  chart_b_id: z.string().guid(),
 });
 
 export type CreateBirthChartInput = z.infer<typeof createBirthChartSchema>;

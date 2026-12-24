@@ -3,6 +3,7 @@
 // FAZ 19 / T19-3 — Admin astrology_kb CRUD validation
 // =============================================================
 import { z } from "zod";
+import { patchOf } from "../_shared/patch-schema";
 
 export const IdParamSchema = z.object({
   id: z.string().trim().min(1).max(36),
@@ -56,7 +57,7 @@ export const KbCreateSchema = z.object({
   is_active: z.boolean().default(true),
 });
 
-export const KbUpdateSchema = KbCreateSchema.partial();
+export const KbUpdateSchema = patchOf(KbCreateSchema);
 
 // Bulk import — admin'den CSV/JSON upload (her satır KbCreateInput ile aynı)
 export const KbBulkImportSchema = z.object({

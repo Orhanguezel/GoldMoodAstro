@@ -1,5 +1,6 @@
 // src/modules/customPages/validation.ts
 import { z } from "zod";
+import { patchOf } from "../_shared/patch-schema";
 
 const boolish = z
   .union([z.boolean(), z.literal("true"), z.literal("false"), z.literal("1"), z.literal("0"), z.literal(1), z.literal(0)])
@@ -54,7 +55,7 @@ export const CreateSchema = z.object({
   storage_image_ids: z.array(z.string()).nullable().optional(),
 });
 
-export const UpdateSchema = CreateSchema.partial();
+export const UpdateSchema = patchOf(CreateSchema);
 
 export const ReorderSchema = z.object({
   items: z.array(

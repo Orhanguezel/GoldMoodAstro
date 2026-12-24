@@ -116,7 +116,7 @@ const deleteBlockHandler: RouteHandler = async (req, reply) => {
   const consultantId = await getMyConsultantId(userId);
   if (!consultantId) return reply.code(404).send({ error: { message: 'consultant_not_found' } });
 
-  const id = z.string().uuid().parse((req.params as { id?: string } | undefined)?.id);
+  const id = z.string().guid().parse((req.params as { id?: string } | undefined)?.id);
   await db.execute(sql`
     DELETE FROM consultant_time_blocks
     WHERE id = ${id} AND consultant_id = ${consultantId}

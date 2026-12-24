@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { patchOf } from '../_shared/patch-schema';
 import { appConfig } from '@goldmood/shared-config/appConfig';
 
 export function validatePaidServicePrice(data: { is_free?: number; price?: number }, ctx: z.RefinementCtx) {
@@ -35,7 +36,7 @@ const payloadSchema = z.object({
 });
 
 export const createServiceTemplateSchema = payloadSchema.superRefine(validatePaidServicePrice);
-export const updateServiceTemplateSchema = payloadSchema.partial().superRefine((data, ctx) => {
+export const updateServiceTemplateSchema = patchOf(payloadSchema).superRefine((data, ctx) => {
   if (data.is_free !== undefined || data.price !== undefined) {
     validatePaidServicePrice(data, ctx);
   }

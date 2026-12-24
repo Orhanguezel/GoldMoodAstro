@@ -203,11 +203,7 @@ export const AuditGeoMap: React.FC<Props> = ({ items, loading }) => {
                         setTooltip((prev) => prev ? { ...prev, x: evt.clientX, y: evt.clientY } : null);
                       }}
                       onMouseLeave={() => setTooltip(null)}
-                      style={{
-                        default: { outline: 'none', transition: 'all 250ms ease' },
-                        hover: { fill: count > 0 ? 'var(--gm-gold)' : 'var(--gm-surface-high)', outline: 'none', cursor: 'pointer' },
-                        pressed: { outline: 'none' },
-                      }}
+                      className={`cursor-pointer outline-none transition-all duration-[250ms] ${count > 0 ? 'hover:[fill:var(--gm-gold)]' : 'hover:[fill:var(--gm-surface-high)]'}`}
                     />
                   );
                 })

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { patchOf } from "@goldmood/shared-backend/modules/_shared/patch-schema";
 
 export const createPostSchema = z.object({
   tenantKey: z.string().trim().min(1).max(100),
@@ -22,7 +23,7 @@ export const createPostSchema = z.object({
     .enum(["facebook", "instagram", "both", "linkedin", "x", "telegram", "all", "youtube"])
     .default("both"),
   scheduledAt: z.string().datetime().optional(),
-  xThreadGroup: z.string().uuid().optional(),
+  xThreadGroup: z.string().guid().optional(),
   xThreadOrder: z.number().int().min(0).optional(),
   xReplyToTweetId: z.string().max(64).optional(),
   sourceType: z.enum(["manual", "news", "ai", "template"]).default("manual"),
@@ -30,7 +31,7 @@ export const createPostSchema = z.object({
   notes: z.string().optional(),
 });
 
-export const updatePostSchema = createPostSchema.partial();
+export const updatePostSchema = patchOf(createPostSchema);
 
 export const createXThreadSchema = z.object({
   tenantKey: z.string().trim().min(1).max(100),

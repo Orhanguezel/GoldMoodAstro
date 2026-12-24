@@ -1,5 +1,6 @@
 // src/modules/navigation/validation.ts
 import { z } from "zod";
+import { patchOf } from "../_shared/patch-schema";
 
 const boolish = z
   .union([z.boolean(), z.literal("true"), z.literal("false"), z.literal("1"), z.literal("0"), z.literal(1), z.literal(0)])
@@ -51,7 +52,7 @@ export const MenuItemCreateSchema = z.object({
   locale: z.string().min(2).max(8).default("tr"),
 });
 
-export const MenuItemUpdateSchema = MenuItemCreateSchema.partial();
+export const MenuItemUpdateSchema = patchOf(MenuItemCreateSchema);
 
 export const MenuItemReorderSchema = z.object({
   items: z.array(
@@ -89,7 +90,7 @@ export const FooterCreateSchema = z.object({
   display_order: z.coerce.number().int().optional(),
 });
 
-export const FooterUpdateSchema = FooterCreateSchema.partial();
+export const FooterUpdateSchema = patchOf(FooterCreateSchema);
 
 export const IdParamSchema = z.object({ id: z.string().min(1) });
 export const SlugParamSchema = z.object({ slug: z.string().min(1) });

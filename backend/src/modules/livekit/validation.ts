@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export const tokenBodySchema = z.object({
-  booking_id: z.string().uuid(),
+  booking_id: z.string().guid(),
 });
 
 export type TokenBody = z.infer<typeof tokenBodySchema>;

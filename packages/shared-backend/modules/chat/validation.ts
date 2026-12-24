@@ -17,17 +17,17 @@ export const ChatRoleEnum = z.enum(["buyer", "vendor", "admin"]);
 export type ChatRole = z.infer<typeof ChatRoleEnum>;
 
 export const ThreadIdParamsSchema = z.object({
-  id: z.string().uuid(),
+  id: z.string().guid(),
 });
 
 export const CreateOrGetThreadBodySchema = z.object({
   context_type: ChatContextTypeEnum,
-  context_id: z.string().uuid(),
+  context_id: z.string().guid(),
 });
 
 export const ListThreadsQuerySchema = z.object({
   context_type: ChatContextTypeEnum.optional(),
-  context_id: z.string().uuid().optional(),
+  context_id: z.string().guid().optional(),
   limit: z.coerce.number().int().min(1).max(100).default(20),
   offset: z.coerce.number().int().min(0).default(0),
 });
@@ -44,13 +44,13 @@ export const PostMessageBodySchema = z.object({
 });
 
 export const ReportChatMessageBodySchema = z.object({
-  message_id: z.string().uuid(),
+  message_id: z.string().guid(),
   reason: z.enum(['harassment', 'hate', 'sexual', 'spam', 'other']),
   details: z.string().trim().max(1000).optional(),
 });
 
 export const WsQuerySchema = z.object({
-  thread_id: z.string().uuid(),
+  thread_id: z.string().guid(),
 });
 
 export const SupportSessionBodySchema = z.object({

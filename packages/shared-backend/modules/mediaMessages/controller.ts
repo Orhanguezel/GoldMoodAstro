@@ -77,7 +77,7 @@ export async function listAdminMediaReportsHandler(req: FastifyRequest, reply: F
 }
 
 export async function reviewAdminMediaReportHandler(req: FastifyRequest, reply: FastifyReply) {
-  const { id } = z.object({ id: z.string().uuid() }).parse(req.params ?? {});
+  const { id } = z.object({ id: z.string().guid() }).parse(req.params ?? {});
   const { status } = z.object({ status: z.enum(['reviewed', 'dismissed']) }).parse(req.body ?? {});
   const [report] = await db.select({ id: mediaReports.id }).from(mediaReports).where(eq(mediaReports.id, id)).limit(1);
   if (!report) return reply.code(404).send({ error: { message: 'report_not_found' } });

@@ -30,8 +30,8 @@ export const synastryQuickSchema = z.object({
 });
 
 export const synastryInviteSchema = z.object({
-  partner_user_id: z.string().uuid(),
-  chart_id: z.string().uuid().optional(),
+  partner_user_id: z.string().guid(),
+  chart_id: z.string().guid().optional(),
 });
 
 export type PartnerData = z.infer<typeof partnerDataSchema>;

@@ -10,7 +10,7 @@ const createSchema = z.object({
   component_key: z.string().trim().min(1).max(80),
   order_index: z.coerce.number().int().default(0),
   is_active: z.coerce.number().int().min(0).max(1).default(1),
-  config: z.record(z.unknown()).nullable().optional(),
+  config: z.record(z.string(), z.unknown()).nullable().optional(),
 });
 
 const updateSchema = z.object({
@@ -18,7 +18,7 @@ const updateSchema = z.object({
   component_key: z.string().trim().min(1).max(80).optional(),
   order_index: z.coerce.number().int().optional(),
   is_active: z.coerce.number().int().min(0).max(1).optional(),
-  config: z.record(z.unknown()).nullable().optional(),
+  config: z.record(z.string(), z.unknown()).nullable().optional(),
 });
 
 const reorderSchema = z.object({

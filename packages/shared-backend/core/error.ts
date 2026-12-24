@@ -7,6 +7,7 @@ type FastifyErrorLike = {
   status?: number;
   validation?: unknown;
   errors?: unknown;
+  issues?: unknown;
   code?: string;
   message?: string;
   stack?: string;
@@ -44,7 +45,7 @@ export function registerErrorHandlers(app: FastifyInstance) {
     };
 
     if (err?.validation) payload.error.details = err.validation;
-    if (err?.errors) payload.error.details = err.errors;
+    if (err?.errors ?? err?.issues) payload.error.details = err.errors ?? err.issues;
 
     if (process.env.NODE_ENV !== 'production' && err?.stack) {
       payload.error.stack = err.stack;

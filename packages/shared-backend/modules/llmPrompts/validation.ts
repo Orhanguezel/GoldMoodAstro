@@ -3,6 +3,7 @@
 // FAZ 19 / T19-3 — Admin LLM prompt CRUD validation
 // =============================================================
 import { z } from "zod";
+import { patchOf } from "../_shared/patch-schema";
 
 export const IdParamSchema = z.object({
   id: z.string().trim().min(1).max(36),
@@ -45,11 +46,11 @@ export const PromptCreateSchema = z.object({
   is_active: z.boolean().default(true),
 });
 
-export const PromptUpdateSchema = PromptCreateSchema.partial();
+export const PromptUpdateSchema = patchOf(PromptCreateSchema);
 
 // "Test Et" — promtu LLM'e atıp sonucu döner (vars JSON, hiçbir şey kaydetmez)
 export const PromptTestSchema = z.object({
-  vars: z.record(z.string(), z.unknown()).default({}),
+  vars: z.record(z.string(), z.unknown()).prefault({}),
   recent_texts: z.array(z.string()).default([]),
 });
 

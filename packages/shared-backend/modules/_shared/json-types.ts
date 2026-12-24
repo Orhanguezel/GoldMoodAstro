@@ -14,6 +14,6 @@ export const jsonLike: z.ZodType<JsonLike> = z.lazy(() =>
     z.boolean(),
     z.null(),
     z.array(jsonLike),
-    z.record(jsonLike),
+    z.record(z.string(), jsonLike),
   ]),
 );

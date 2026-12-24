@@ -108,7 +108,7 @@ export const adminCreateBookingSchema = publicCreateBookingSchema.extend({
   email: emailSchema,
   phone: phoneSchema,
   session_price: z.string().trim().min(1).max(12),
-  media_type: mediaTypeSchema.optional(),
+  media_type: mediaTypeSchema.unwrap().optional(),
 
   // GoldMoodAstro: consultant optional for admin (can fill manually)
   consultant_id: uuid36Schema.optional(),
@@ -170,5 +170,4 @@ export const adminDecisionSchema = z
       .optional()
       .transform((v) => safeTrim(v)),
   })
-  .optional()
-  .default({});
+  .prefault({});

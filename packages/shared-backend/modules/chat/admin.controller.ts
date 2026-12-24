@@ -2,6 +2,7 @@ import { randomUUID } from "crypto";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { and, asc, desc, eq, like, or, sql } from "drizzle-orm";
 import { z } from "zod";
+import { patchOf } from "../_shared/patch-schema";
 import { db as sharedDb } from "../../db/client";
 import { chat_ai_knowledge, chat_messages, chat_reports, chat_support_sessions, chat_threads } from "./schema";
 import { chatSupportService } from "./support.service";
@@ -14,10 +15,10 @@ const ThreadListSchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50),
   offset: z.coerce.number().int().min(0).default(0),
 });
-const KnowledgeParams = z.object({ id: z.string().uuid() });
+const KnowledgeParams = z.object({ id: z.string().guid() });
 const KnowledgeQuery = z.object({ locale: z.string().max(10).optional(), is_active: z.coerce.number().int().min(0).max(1).optional(), q: z.string().max(120).optional(), limit: z.coerce.number().int().min(1).max(200).default(100), offset: z.coerce.number().int().min(0).default(0) });
 const KnowledgeCreate = z.object({ locale: z.string().min(1).max(10), title: z.string().trim().min(1).max(255), content: z.string().trim().min(1).max(20_000), tags: z.string().max(1000).nullable().optional(), priority: z.coerce.number().int().min(0).max(1000).default(100), is_active: z.coerce.number().int().min(0).max(1).default(1) });
-const KnowledgeUpdate = KnowledgeCreate.partial();
+const KnowledgeUpdate = patchOf(KnowledgeCreate);
 
 function adminId(req: any) {
   return String(req.user?.id ?? req.user?.sub ?? "");
@@ -50,7 +51,7 @@ export function chatAdminController() {
       return { items: rows.map((r) => ({ ...r.report, message_text: r.message })) };
     },
     async reviewReport(req: FastifyRequest) {
-      const params = z.object({ id: z.string().uuid() }).parse(req.params ?? {});
+      const params = z.object({ id: z.string().guid() }).parse(req.params ?? {});
       const body = z.object({ status: z.enum(['reviewed', 'dismissed']) }).parse(req.body ?? {});
       const [report] = await sharedDb.select({ id: chat_reports.id }).from(chat_reports).where(eq(chat_reports.id, params.id)).limit(1);
       if (!report) throw Object.assign(new Error('report_not_found'), { statusCode: 404 });

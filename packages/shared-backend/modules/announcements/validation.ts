@@ -2,6 +2,7 @@
 // FILE: src/modules/announcements/validation.ts
 // =============================================================
 import { z } from "zod";
+import { patchOf } from "../_shared/patch-schema";
 
 export const AnnouncementAudience = z.enum(["all", "users", "consultants"]);
 
@@ -11,7 +12,7 @@ const optionalDate = z.preprocess((value) => {
 }, z.coerce.date().nullable());
 
 export const idParamSchema = z.object({
-  id: z.string().uuid(),
+  id: z.string().guid(),
 });
 
 export const publicListQuerySchema = z.object({
@@ -43,7 +44,7 @@ export const createSchema = createBaseSchema.refine(
   { message: "starts_at ends_at tarihinden sonra olamaz.", path: ["ends_at"] },
 );
 
-export const updateSchema = createBaseSchema.partial().refine(
+export const updateSchema = patchOf(createBaseSchema).refine(
   (value) => Object.keys(value).length > 0,
   { message: "Boş güncelleme gönderilemez." },
 ).refine(

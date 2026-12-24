@@ -689,7 +689,7 @@ export async function adminExportSiteSettingsUiJson(req: FastifyRequest, reply: 
 const UiBootstrapBody = z.object({
   sourceLocale: z.string().trim().min(2).max(10),
   targetLocale: z.string().trim().min(2).max(10),
-  prefixes: z.array(z.string().trim().min(1)).optional().default(['ui_']),
+  prefixes: z.array(z.string().trim().min(1)).prefault(['ui_']),
   overwrite: z.boolean().optional().default(false),
 });
 

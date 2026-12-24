@@ -63,14 +63,14 @@ export const emailTemplateUpdateSchema = z.object({
 });
 
 export const renderByIdSchema = z.object({
-  id: z.string().uuid(),
-  params: z.record(z.unknown()).default({}),
+  id: z.string().guid(),
+  params: z.record(z.string(), z.unknown()).prefault({}),
 });
 
 export const renderByKeySchema = z.object({
   key: z.string().min(1).max(100),
   locale: z.string().min(2).max(10).nullable().optional(),
-  params: z.record(z.unknown()).default({}),
+  params: z.record(z.string(), z.unknown()).prefault({}),
 });
 
 /** Query parse için Zod (router generic kullanmıyoruz) */

@@ -2,6 +2,7 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { randomUUID } from 'crypto';
 import { z } from 'zod';
+import { patchOf } from '../_shared/patch-schema';
 import { appConfig } from '@goldmood/shared-config/appConfig';
 import * as repo from './repository';
 import { db } from '../../db/client';
@@ -40,7 +41,7 @@ function validatePaidServicePrice(data: { is_free?: number; price?: number }, ct
 }
 
 const createSchema = servicePayloadSchema.superRefine(validatePaidServicePrice);
-const updateSchema = servicePayloadSchema.partial().superRefine((data, ctx) => {
+const updateSchema = patchOf(servicePayloadSchema).superRefine((data, ctx) => {
   if (data.is_free !== undefined || data.price !== undefined) {
     validatePaidServicePrice(data, ctx);
   }

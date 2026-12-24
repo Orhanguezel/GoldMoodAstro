@@ -39,10 +39,10 @@ export const brandSchema = z.object({
   theme_color: z.string().default('#000000'),
   tagline: z.string().default(''),
   // SVG/OG/paylaşım kartı render'ı CSS token (--gm-*) kullanamaz → hex paleti.
-  colors: z.record(z.string()).default({}),
-  contact: contactSchema.default({ email: '', phone: '', address: '' }),
-  social: socialSchema.default({ instagram: '', twitter: '', facebook: '', linkedin: '', youtube: '' }),
-  assets: z.record(z.string()).default({}),
+  colors: z.record(z.string(), z.string()).prefault({}),
+  contact: contactSchema.prefault({ email: '', phone: '', address: '' }),
+  social: socialSchema.prefault({ instagram: '', twitter: '', facebook: '', linkedin: '', youtube: '' }),
+  assets: z.record(z.string(), z.string()).prefault({}),
 });
 
 export type Brand = z.infer<typeof brandSchema>;

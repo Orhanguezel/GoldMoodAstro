@@ -50,18 +50,18 @@ export const seoSchemaStrict = z
     title_template: nonEmpty,
     description: z.string().trim().optional().default(''),
 
-    open_graph: seoOpenGraphSchemaStrict.default({
+    open_graph: seoOpenGraphSchemaStrict.prefault({
       type: 'website',
       images: ['/img/og-default.jpg'],
     }),
 
-    twitter: seoTwitterSchemaStrict.default({
+    twitter: seoTwitterSchemaStrict.prefault({
       card: 'summary_large_image',
       site: '',
       creator: '',
     }),
 
-    robots: seoRobotsSchemaStrict.default({
+    robots: seoRobotsSchemaStrict.prefault({
       noindex: false,
       index: true,
       follow: true,

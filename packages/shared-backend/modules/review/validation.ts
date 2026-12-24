@@ -2,6 +2,7 @@
 // FILE: src/modules/review/validation.ts
 // =============================================================
 import { z } from "zod";
+import { patchOf } from "../_shared/patch-schema";
 import { LOCALES } from '../../core/i18n';
 
 /** :id param */
@@ -114,7 +115,7 @@ export const ConsultantReplySchema = z.object({
 // -------------------------------------------------------------
 // UPDATE PAYLOAD (partial)
 // -------------------------------------------------------------
-export const ReviewUpdateSchema = ReviewCreateSchema.partial().extend({
+export const ReviewUpdateSchema = patchOf(ReviewCreateSchema).extend({
   // Admin reply (i18n). Only for update; not allowed on public create.
   admin_reply: z.string().trim().max(5000).nullable().optional(),
 });

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { patchOf } from '../_shared/patch-schema';
 
 const slug = z.string().trim().min(2).max(8).regex(/^[a-z]{2,8}$/i, 'slug_format');
 
@@ -11,4 +12,4 @@ export const createLanguageSchema = z.object({
   is_active: z.coerce.number().int().min(0).max(1).default(1),
 });
 
-export const updateLanguageSchema = createLanguageSchema.partial();
+export const updateLanguageSchema = patchOf(createLanguageSchema);

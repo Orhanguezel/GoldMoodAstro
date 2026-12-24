@@ -5,6 +5,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { randomUUID } from 'crypto';
 import type { MultipartFile } from '@fastify/multipart';
 import { z } from 'zod';
+import { patchOf } from '../_shared/patch-schema';
 import { and, desc, eq, gte, inArray, sql } from 'drizzle-orm';
 import { appConfig } from '@goldmood/shared-config/appConfig';
 import { db } from '../../db/client';
@@ -60,7 +61,7 @@ const profilePatchSchema = z.object({
     (v) => Array.isArray(v) ? v.filter((s) => s === 'audio' || s === 'video') : v,
     z.array(z.enum(['audio', 'video'])).max(2),
   ).optional(),
-  social_links: z.record(z.string().trim().max(1000)).optional(),
+  social_links: z.record(z.string(), z.string().trim().max(1000)).optional(),
   bank_name: z.string().trim().max(120).nullable().optional(),
   bank_iban: z.preprocess(
     (value) => (typeof value === 'string' && value.trim() === '' ? null : value),
@@ -124,16 +125,16 @@ const blogPostFieldsSchema = z.object({
 // Danışman yazıları editoryal kontrolden geçer. Bu beyan yalnız arayüzde
 // gösterilmez; doğrudan API çağrılarında da zorunlu tutularak bypass önlenir.
 const editorialConsentSchema = z.literal(true, {
-  errorMap: () => ({ message: 'editorial_consent_required' }),
+  error: () => ({ message: 'editorial_consent_required' }),
 });
 const socialMediaConsentSchema = z.literal(true, {
-  errorMap: () => ({ message: 'social_media_consent_required' }),
+  error: () => ({ message: 'social_media_consent_required' }),
 });
 const blogPostSchema = blogPostFieldsSchema.extend({
   editorial_consent: editorialConsentSchema,
   social_media_consent: socialMediaConsentSchema,
 });
-const blogPatchSchema = blogPostFieldsSchema.partial().extend({
+const blogPatchSchema = patchOf(blogPostFieldsSchema).extend({
   editorial_consent: editorialConsentSchema,
   social_media_consent: socialMediaConsentSchema,
 });

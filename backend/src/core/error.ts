@@ -42,7 +42,7 @@ export function registerErrorHandlers(app: any) {
 
     if (err?.validation) payload.error.details = err.validation;
     else if (isZod) payload.error.details = err.issues;
-    if (err?.errors) payload.error.details = err.errors;
+    if (err?.errors ?? err?.issues) payload.error.details = err.errors ?? err.issues;
 
     if (process.env.NODE_ENV !== 'production' && err?.stack) {
       payload.error.stack = err.stack;

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { patchOf } from '../_shared/patch-schema';
 
 const slug = z.string().trim().min(1).max(64).regex(/^[a-z0-9_-]+$/, 'slug_format');
 
@@ -21,4 +22,4 @@ export const createServiceCategorySchema = z.object({
   i18n: i18n.optional(),
 });
 
-export const updateServiceCategorySchema = createServiceCategorySchema.partial();
+export const updateServiceCategorySchema = patchOf(createServiceCategorySchema);

@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const userRoleListQuerySchema = z.object({
-  user_id: z.string().uuid().optional(),
+  user_id: z.string().guid().optional(),
   role: z.enum(["user", "consultant", "admin"]).optional(),
   order: z.literal("created_at").optional(),
   direction: z.enum(["asc", "desc"]).optional(),
@@ -10,7 +10,7 @@ export const userRoleListQuerySchema = z.object({
 });
 
 export const createUserRoleSchema = z.object({
-  user_id: z.string().uuid(),
+  user_id: z.string().guid(),
   role: z.enum(["user", "consultant", "admin"]),
 });
 

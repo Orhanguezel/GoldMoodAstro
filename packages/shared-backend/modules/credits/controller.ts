@@ -4,6 +4,7 @@ import { createHash } from 'crypto';
 import { v4 as uuidv4 } from 'uuid';
 import { GoogleAuth } from 'google-auth-library';
 import { z } from 'zod';
+import { patchOf } from '../_shared/patch-schema';
 import * as repo from './repository';
 import { IyzicoService, resolveIyzicoConfigFromGateway, resolveIyzicoLocale, verifyIyzicoCallback } from '../orders/iyzico.service';
 import { createCheckoutSession, isStripeConfigured } from '../orders/stripe.service';
@@ -40,7 +41,7 @@ const creditPackageBody = z.object({
   display_order: z.coerce.number().int().min(0).default(0),
 });
 
-const creditPackagePatchBody = creditPackageBody.partial();
+const creditPackagePatchBody = patchOf(creditPackageBody);
 
 type CreditIapVerification = {
   valid: boolean;

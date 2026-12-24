@@ -21,7 +21,7 @@ const FUNNEL_STEPS = [
 const trackEventSchema = z.object({
   event_name: z.enum(FUNNEL_STEPS),
   session_id: z.string().trim().max(120).optional(),
-  properties: z.record(z.unknown()).optional().default({}),
+  properties: z.record(z.string(), z.unknown()).prefault({}),
   occurred_at: z.string().datetime().optional(),
 });
 

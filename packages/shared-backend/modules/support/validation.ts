@@ -21,7 +21,7 @@ export const SupportTicketPriority = z.enum([
 
 /* --------- public şemalar --------- */
 export const listTicketsQuerySchema = z.object({
-  user_id: z.string().uuid().optional(),
+  user_id: z.string().guid().optional(),
   status: SupportTicketStatus.optional(),
   priority: SupportTicketPriority.optional(),
   q: z.string().trim().min(1).max(255).optional(),
@@ -34,10 +34,10 @@ export const listTicketsQuerySchema = z.object({
 export type ListTicketsQuery = z.infer<typeof listTicketsQuerySchema>;
 
 export const createTicketBodySchema = z.object({
-  user_id: z.string().uuid(),
+  user_id: z.string().guid(),
   subject: z.string().trim().min(1).max(255),
   message: z.string().trim().min(1).max(2000),
-  priority: SupportTicketPriority.default("medium").optional(),
+  priority: SupportTicketPriority.optional(),
   // DB’de yok; gelirse yok sayacağız:
   category: z.string().trim().max(40).optional().nullable(),
 });
@@ -59,8 +59,8 @@ export const updateTicketBodySchema = z
 export type UpdateTicketBody = z.infer<typeof updateTicketBodySchema>;
 
 export const createReplyBodySchema = z.object({
-  ticket_id: z.string().uuid(),
-  user_id: z.string().uuid().optional().nullable(),
+  ticket_id: z.string().guid(),
+  user_id: z.string().guid().optional().nullable(),
   message: z.string().trim().min(1).max(2000),
   is_admin: z.boolean().optional(), // non-admin için zorla false
 });
@@ -76,8 +76,8 @@ export const adminUpdateTicketBodySchema = updateTicketBodySchema;
 export type AdminUpdateTicketBody = z.infer<typeof adminUpdateTicketBodySchema>;
 
 export const adminCreateReplyBodySchema = z.object({
-  ticket_id: z.string().uuid(),
-  user_id: z.string().uuid().optional().nullable(),
+  ticket_id: z.string().guid(),
+  user_id: z.string().guid().optional().nullable(),
   message: z.string().trim().min(1).max(2000),
 });
 export type AdminCreateReplyBody = z.infer<typeof adminCreateReplyBodySchema>;

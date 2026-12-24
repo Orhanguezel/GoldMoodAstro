@@ -7,9 +7,8 @@ const languageSlugList = z.array(z.string().trim().toLowerCase().min(2).max(8).r
 
 const csvOrStringArray = z
   .union([z.string(), z.array(z.string())])
-  .optional()
   .transform((value) => {
-    if (!value) return undefined;
+    if (!value) return [];
     if (Array.isArray(value)) return value.map((item) => item.trim()).filter(Boolean);
     return value
       .split(',')
@@ -46,7 +45,7 @@ export const consultantSlotsQuerySchema = z.object({
 export const consultantAvailabilityQuerySchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   duration: z.coerce.number().int().min(15).max(appConfig.consultants.maxSessionDurationMinutes).optional(),
-  service_id: z.string().uuid().optional(),
+  service_id: z.string().guid().optional(),
 });
 
 export const rejectConsultantBodySchema = z.object({
