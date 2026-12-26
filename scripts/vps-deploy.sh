@@ -90,6 +90,11 @@ done
 health_ok
 trap - ERR
 pm2 save >/dev/null
+# Yalniz canli surum kalir; eskiye o commit yeniden yayinlanarak donulur (K-007).
+for s in "${swapped[@]}"; do
+  read -r dir _ prev <<<"$s"
+  rm -rf -- "${dir:?}/${prev:?}"
+done
 bash .paketler/tasi.sh temizle
 echo "Yayin tamam: $(git rev-parse --short HEAD)"
 pm2 list | grep goldmood || true
