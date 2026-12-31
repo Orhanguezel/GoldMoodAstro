@@ -18,8 +18,7 @@ const COPY = {
     bridge: 'UYUM',
     stats: [
       { num: '100%', label: 'GİZLİLİK' },
-      { num: '24/7', label: 'ERİŞİM' },
-      { num: '50+', label: 'UZMAN' }
+      { num: '24/7', label: 'ERİŞİM' }
     ]
   },
   en: {
@@ -37,8 +36,7 @@ const COPY = {
     bridge: 'SYNERGY',
     stats: [
       { num: '100%', label: 'PRIVACY' },
-      { num: '24/7', label: 'ACCESS' },
-      { num: '50+', label: 'EXPERTS' }
+      { num: '24/7', label: 'ACCESS' }
     ]
   }
 };
@@ -62,7 +60,6 @@ export default function HybridModelSection({ locale = 'tr' }: { locale?: string 
     stats: [
       { num: fb.stats[0].num, label: ui('ui_home_hybrid_stat_privacy', fb.stats[0].label) },
       { num: fb.stats[1].num, label: ui('ui_home_hybrid_stat_access', fb.stats[1].label) },
-      { num: fb.stats[2].num, label: ui('ui_home_hybrid_stat_experts', fb.stats[2].label) },
     ],
   };
 
@@ -119,7 +116,7 @@ export default function HybridModelSection({ locale = 'tr' }: { locale?: string 
         </div>
 
         {/* Stats */}
-        <div className="grid grid-cols-3 gap-8 mt-16 pt-12 border-t border-[var(--gm-border-soft)] reveal">
+        <div className="grid grid-cols-2 gap-8 mt-16 pt-12 border-t border-[var(--gm-border-soft)] reveal">
           {copy.stats.map((s, i) => (
             <div key={i} className="text-center">
               <div className="font-display text-3xl text-[var(--gm-gold-deep)] mb-1">{s.num}</div>

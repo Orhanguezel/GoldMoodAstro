@@ -1,3 +1,4 @@
+import { reviewSource, reviewSourceText } from '@/lib/reviewSource';
 import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
 
@@ -60,6 +61,7 @@ type ConsultantServiceForSchema = {
 };
 
 type ConsultantReviewForSchema = {
+  profile_href?: string | null;
   id: string;
   name?: string | null;
   rating?: string | number | null;
@@ -216,6 +218,7 @@ function consultantPageCopy(locale: string) {
     verified: 'Onaylı Danışman Profili', expertise: 'Uzmanlık Alanları', languages: 'Görüşme dilleri',
     rating: 'Puan', newLabel: 'Yeni', reviews: 'Yorum', starting: 'Başlangıç',
     services: 'Hizmetler ve Ücretler', testimonials: 'Danışan Yorumları', client: 'GoldMoodAstro danışanı',
+    importedNote: 'Yorum ve puanlar danışmanın önceki platformlarından taşınan değerlendirmeleri de içerir; kaynağı yorumun altında yazar.',
     duration: 'Seans süresi', minutes: 'dk', book: 'Randevu Al',
     secureNote: 'Ödeme güvenli altyapı üzerinden alınır. Görüşme uygulama içinde yapılır.',
   };
@@ -223,6 +226,7 @@ function consultantPageCopy(locale: string) {
     verified: 'Verifiziertes Beraterprofil', expertise: 'Fachgebiete', languages: 'Gesprächssprachen',
     rating: 'Bewertung', newLabel: 'Neu', reviews: 'Bewertungen', starting: 'Ab',
     services: 'Leistungen und Preise', testimonials: 'Kundenbewertungen', client: 'GoldMoodAstro-Kunde',
+    importedNote: 'Bewertungen und Durchschnitt enthalten auch übernommene Bewertungen von früheren Plattformen; die Quelle steht unter der Bewertung.',
     duration: 'Sitzungsdauer', minutes: 'Min.', book: 'Termin buchen',
     secureNote: 'Die Zahlung erfolgt über eine sichere Infrastruktur. Das Gespräch findet in der App statt.',
   };
@@ -230,6 +234,7 @@ function consultantPageCopy(locale: string) {
     verified: 'Verified Consultant Profile', expertise: 'Areas of Expertise', languages: 'Session languages',
     rating: 'Rating', newLabel: 'New', reviews: 'Reviews', starting: 'Starting at',
     services: 'Services and Pricing', testimonials: 'Client Reviews', client: 'GoldMoodAstro client',
+    importedNote: 'Reviews and rating include reviews carried over from the consultant\'s previous platforms; the source is shown under each one.',
     duration: 'Session length', minutes: 'min', book: 'Book a session',
     secureNote: 'Payment is handled by a secure provider. The session takes place inside the app.',
   };
@@ -343,9 +348,6 @@ export default async function ConsultantDetailPage({ params }: Props) {
           isFree: service.is_free === 1 || service.is_free === true,
           url: `${pageUrl}?serviceId=${encodeURIComponent(service.id)}`,
         })),
-        rating: ratingCount > 0 && Number.isFinite(ratingValue)
-          ? { value: ratingValue, count: ratingCount }
-          : undefined,
       }),
     );
 
@@ -368,7 +370,9 @@ export default async function ConsultantDetailPage({ params }: Props) {
       );
     }
 
+    // Google, başka sitelerden taşınan yorum ve puanın yapısal veride kullanılmasını kabul etmez.
     for (const item of reviews) {
+      if (reviewSource(item.profile_href)) continue;
       const body = String(item.comment || '').trim();
       const rating = Number(item.rating ?? 0);
       if (!body || !Number.isFinite(rating) || rating <= 0) continue;
@@ -455,6 +459,9 @@ export default async function ConsultantDetailPage({ params }: Props) {
                   <span className="text-sm text-(--gm-text-dim)">{copy.reviews}</span>
                   <strong className="text-xl text-(--gm-text)">{ratingCount}</strong>
                 </div>
+                {reviews.some((item) => reviewSource(item.profile_href)) && (
+                  <p className="-mt-3 mb-5 text-xs leading-relaxed text-(--gm-muted)">{copy.importedNote}</p>
+                )}
                 <div className="mb-5 flex items-center justify-between gap-4">
                   <span className="text-sm text-(--gm-text-dim)">{copy.starting}</span>
                   <strong className="text-xl text-(--gm-text)">
@@ -533,13 +540,16 @@ export default async function ConsultantDetailPage({ params }: Props) {
                   {reviews.slice(0, 3).map((item) => (
                     <article key={item.id} className="rounded-2xl border border-(--gm-border-soft) bg-(--gm-bg-deep) p-5">
                       <div className="mb-3 flex items-center justify-between gap-4">
-                        <strong className="text-sm text-(--gm-text)">{item.name || copy.client}</strong>
+                        <strong className="text-sm text-(--gm-text)">{item.name || (reviewSource(item.profile_href) ? '' : copy.client)}</strong>
                         <span className="text-sm font-bold text-(--gm-gold)">★ {Number(item.rating || 0).toFixed(0)}</span>
                       </div>
                       {item.comment && (
                         <p className="text-sm leading-relaxed text-(--gm-text-dim)">
                           {item.comment}
                         </p>
+                      )}
+                      {reviewSource(item.profile_href) && (
+                        <p className="mt-3 text-xs text-(--gm-muted)">{reviewSourceText(item.profile_href, locale)}</p>
                       )}
                     </article>
                   ))}

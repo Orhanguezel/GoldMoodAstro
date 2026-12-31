@@ -18,6 +18,7 @@ import {
 import type { ReviewDto } from '@/integrations/shared';
 
 import { useResolvedLocale, useUiSection } from '@/i18n';
+import { reviewSourceText } from '@/lib/reviewSource';
 
 type ReviewListProps = {
   targetType: string;
@@ -210,6 +211,7 @@ const ReviewList: React.FC<ReviewListProps> = ({
           {reviews.map((r) => {
             const isVerified = Number((r as any).is_verified) === 1;
             const consultantReply = (r as any).consultant_reply as string | undefined;
+            const sourceText = variant === 'reviews' ? reviewSourceText(r.profile_href, locale) : null;
             const helpfulCount = Number((r as any).helpful_count ?? 0);
 
             return (
@@ -270,6 +272,8 @@ const ReviewList: React.FC<ReviewListProps> = ({
                     &ldquo;{r.comment}&rdquo;
                   </p>
                 )}
+
+                {sourceText && <p className="mt-2 text-xs text-(--gm-muted)">{sourceText}</p>}
 
                 {consultantReply && (
                   <div

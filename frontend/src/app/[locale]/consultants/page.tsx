@@ -151,10 +151,6 @@ export default async function ConsultantsPage({ params, searchParams }: Props) {
           url: `${listUrl}/${encodeURIComponent(consultant.slug || consultant.id)}`,
           image: absoluteUrl(consultant.avatar_url),
           position: index + 1,
-          rating: {
-            value: Number(consultant.rating_avg || 0),
-            count: Number(consultant.rating_count || 0),
-          },
         })),
       })
     : null;

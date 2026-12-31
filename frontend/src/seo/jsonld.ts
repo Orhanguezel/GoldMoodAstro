@@ -258,7 +258,7 @@ export const faqSchema = faqPage;
 
 /**
  * Consultant Person schema — danışman detay sayfası için.
- * Person + makesOffer (services) + aggregateRating birleşimi.
+ * Person + makesOffer (services). Puan bilerek yok: yorumların çoğu başka platformlardan taşındı.
  */
 export function consultantPerson(input: {
   id?: string;
@@ -279,7 +279,6 @@ export function consultantPerson(input: {
     isFree?: boolean;
     url?: string;
   }>;
-  rating?: { value: number; count: number };
   sameAs?: string[];
 }): Thing {
   const node: Thing = {
@@ -318,16 +317,6 @@ export function consultantPerson(input: {
         ...(s.isFree ? { eligibleQuantity: { '@type': 'QuantitativeValue', value: 1 } } : {}),
       },
     }));
-  }
-
-  if (input.rating && input.rating.count > 0) {
-    (node as any).aggregateRating = {
-      '@type': 'AggregateRating',
-      ratingValue: Number(input.rating.value).toFixed(1),
-      reviewCount: input.rating.count,
-      bestRating: 5,
-      worstRating: 1,
-    };
   }
 
   return node;
@@ -381,7 +370,6 @@ export function itemList(input: {
     url: string;
     image?: string;
     position?: number;
-    rating?: { value: number; count: number };
   }>;
 }): Thing {
   return {
@@ -399,17 +387,6 @@ export function itemList(input: {
         name: it.name,
         url: it.url,
         ...(it.image ? { image: it.image } : {}),
-        ...(it.rating && it.rating.count > 0
-          ? {
-              aggregateRating: {
-                '@type': 'AggregateRating',
-                ratingValue: Number(it.rating.value).toFixed(1),
-                reviewCount: it.rating.count,
-                bestRating: 5,
-                worstRating: 1,
-              },
-            }
-          : {}),
       },
     })),
   };

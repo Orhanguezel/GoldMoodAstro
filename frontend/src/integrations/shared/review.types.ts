@@ -39,6 +39,8 @@ export type ReviewDto = {
   consultant_reply: string | null;
   locale_resolved: string | null;
   is_verified: boolean | number | null;
+  /** Taşınan yorumda özgün sayfanın adresi. */
+  profile_href?: string | null;
 
   /**
    * Geriye dönük uyumluluk (bazı eski FE kodları review.locale bekliyor olabilir).
