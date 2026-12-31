@@ -5,7 +5,7 @@
 // =============================================================
 
 import { z } from 'zod';
-import brand from '../../../../config/brand.json';
+import brand from '@goldmood/shared-config/brand.json';
 
 const nonEmpty = z.string().trim().min(1);
 

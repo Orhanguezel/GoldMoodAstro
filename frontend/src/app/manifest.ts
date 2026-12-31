@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { fetchSetting } from '@/i18n/server';
 import { DEFAULT_TOKENS } from '@/lib/tokens/defaults';
-import brandFallback from '../../../config/brand.json';
+import brandFallback from '@goldmood/shared-config/brand.json';
 
 const FALLBACK_BG = DEFAULT_TOKENS.colors.bg_base;
 const FALLBACK_THEME = brandFallback.theme_color || DEFAULT_TOKENS.branding.theme_color;

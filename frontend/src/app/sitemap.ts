@@ -5,7 +5,7 @@
 // (alternates.languages property'sinden).
 
 import { MetadataRoute } from 'next';
-import brand from '../../../config/brand.json';
+import brand from '@goldmood/shared-config/brand.json';
 import { toLocalizedPublicPath, type PublicLocale } from '@/i18n/localizedRoutes';
 import { hasPublishedDailyHoroscope } from '@/lib/zodiac/daily';
 

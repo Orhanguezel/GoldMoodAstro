@@ -5,7 +5,7 @@ import { buildPageMetadata } from '@/seo/server';
 import JsonLd from '@/seo/JsonLd';
 import { articleSchema, graph } from '@/seo/jsonld';
 
-import brand from '../../../../../config/brand.json';
+import brand from '@goldmood/shared-config/brand.json';
 
 export const revalidate = 86400;
 

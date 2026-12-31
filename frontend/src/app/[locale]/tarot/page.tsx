@@ -7,7 +7,7 @@ import SeoLandingArticle from '@/components/seo/SeoLandingArticle';
 import { getLanding } from '@/components/seo/seo-landing-content';
 import Banner from '@/layout/banner/Breadcrum';
 
-import brand from '../../../../../config/brand.json';
+import brand from '@goldmood/shared-config/brand.json';
 
 type Props = { params: Promise<{ locale: string }> };
 

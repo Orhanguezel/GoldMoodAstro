@@ -2,7 +2,7 @@ import { ImageResponse } from 'next/og';
 import { getOgFonts } from '@/lib/fonts/og-fonts';
 import { getOgTheme } from '@/seo/ogTheme';
 
-import brand from '../../../../../../../config/brand.json';
+import brand from '@goldmood/shared-config/brand.json';
 
 export const runtime = 'edge';
 export const size = { width: 1200, height: 630 };

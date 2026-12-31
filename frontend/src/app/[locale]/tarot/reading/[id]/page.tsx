@@ -3,7 +3,7 @@ import { PRIVATE_RESULT_ROBOTS } from '@/seo/privateResultRobots';
 import TarotResultClient from './TarotResultClient';
 import type { Metadata } from 'next';
 
-import brand from '../../../../../../../config/brand.json';
+import brand from '@goldmood/shared-config/brand.json';
 
 const API_BASE = (process.env.NEXT_PUBLIC_API_URL || `${brand.public_url}/api`).replace(/\/$/, '');
 

@@ -8,6 +8,7 @@
     ".": "./src/index.ts",
     "./appConfig": "./src/appConfig.ts",
     "./brand": "./src/brand.ts",
+    "./brand.json": "./brand.json",
     "./mobileI18n": "./src/mobileI18n.ts",
     "./relax-music": "./src/relax-music.ts",
     "./tsconfig.base": "./tsconfig.base.json",

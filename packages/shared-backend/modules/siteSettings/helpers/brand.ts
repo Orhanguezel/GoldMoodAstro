@@ -1,6 +1,6 @@
 // src/modules/siteSettings/helpers/brand.ts
 // FAZ 33 / HC-A6 — Backend getBrand() ince tüketici.
-// DB site_settings brand.* → @goldmood/shared-config mergeBrand ⊕ config/brand.json.
+// DB site_settings brand.* → @goldmood/shared-config mergeBrand ⊕ packages/shared-config/brand.json.
 // 60sn in-memory cache; siteSettings yazımında invalidateBrandCache() çağrılır.
 
 import { mergeBrand, type Brand } from '@goldmood/shared-config/brand';

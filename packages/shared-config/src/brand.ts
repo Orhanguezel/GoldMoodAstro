@@ -1,15 +1,15 @@
 import { z } from 'zod';
-import brandJson from '../../../config/brand.json';
+import brandJson from '../brand.json';
 
 /**
  * FAZ 33 / HC-A6+A7 — Marka kimliği izomorfik resolver primitive'i.
  *
- * Tek kaynak önceliği: DB `site_settings brand.*` > `config/brand.json` > .env.
+ * Tek kaynak önceliği: DB `site_settings brand.*` > `packages/shared-config/brand.json` > .env.
  * Saf TS + zod + JSON import → backend (Fastify) ve frontend (RSC + client)
  * tarafında güvenli. `server-only`/`next/headers` İÇERMEZ (FAZ32 dersi:
  * client ağacına server-only sızdırma).
  *
- * Anahtarlar `config/brand.json` ve DB seed `014_brand_seed.sql` ile BİREBİR
+ * Anahtarlar `packages/shared-config/brand.json` ve DB seed `014_brand_seed.sql` ile BİREBİR
  * (snake-case). Yeni marka: brand.json + DB seed + .env değiştir, KOD'a dokunma.
  */
 
@@ -50,7 +50,7 @@ export type Brand = z.infer<typeof brandSchema>;
 // brand.json'daki yorum alanı (_doc) ayıklanır, kalan doğrulanır.
 const { _doc: _brandDoc, ...rawBrandDefaults } = brandJson as Record<string, unknown>;
 
-/** Statik fallback — config/brand.json (build-time, izomorfik). */
+/** Statik fallback — packages/shared-config/brand.json (build-time, izomorfik). */
 export const brandDefaults: Brand = brandSchema.parse(rawBrandDefaults);
 
 function nonEmptyString(v: unknown): v is string {
