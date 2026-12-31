@@ -27,7 +27,7 @@ export default async function YildiznamePage({ params }: Props) {
 
   return (
     <>
-      <Banner title={getLanding('yildizname', locale).eyebrow} />
+      <Banner title={locale === 'tr' ? 'Yıldızname Hesaplama' : getLanding('yildizname', locale).eyebrow} />
       <PageContainer className="bg-(--gm-bg)" pad="afterBanner">
         {/* Araç önce, uzun editoryal içerik sonra (2026-07-20 müşteri talebi):
             önceki sırada kullanıcı aracı görmek için ~4000px metin geçmek zorundaydı. */}

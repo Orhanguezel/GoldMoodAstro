@@ -9,6 +9,8 @@
 // =============================================================
 import 'server-only';
 
+import { fillTemplate } from './fillTemplate';
+
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 
@@ -237,6 +239,8 @@ export async function buildPageMetadata(args: {
   pathname?: string;
   activeLocales?: string[];
   fallback?: { title?: string; description?: string; ogImage?: string };
+  /** Panel metnindeki `{ad}` yer tutucularının değerleri, ör. `{ sign: 'Koç' }`. */
+  vars?: Record<string, string>;
 }): Promise<Metadata> {
   const [seo, pageSeoRaw] = await Promise.all([
     fetchSeoObject(args.locale, args.activeLocales),
@@ -246,8 +250,8 @@ export async function buildPageMetadata(args: {
   // Fill empty DB fields with page fallback text.
   const pageSeo: Record<string, any> = {
     ...pageSeoRaw,
-    title: asStr(pageSeoRaw.title) || args.fallback?.title || '',
-    description: asStr(pageSeoRaw.description) || args.fallback?.description || '',
+    title: fillTemplate(asStr(pageSeoRaw.title) || args.fallback?.title || '', args.vars),
+    description: fillTemplate(asStr(pageSeoRaw.description) || args.fallback?.description || '', args.vars),
     og_image: asStr(pageSeoRaw.og_image) || args.fallback?.ogImage || '',
   };
 

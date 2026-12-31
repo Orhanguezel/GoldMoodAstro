@@ -1,3 +1,4 @@
+import { toLocalizedPublicPath, type PublicLocale } from '@/i18n/localizedRoutes';
 import type { Thing } from './jsonld';
 import type { SubscriptionPlanPublicUi } from '@/integrations/rtk/public/subscriptionPlans';
 
@@ -11,7 +12,8 @@ type WebAppInput = {
 };
 
 export function webApplicationSchema(input: WebAppInput): Thing {
-  const url = `${input.siteUrl}/${input.locale}${input.path}`;
+  const locale: PublicLocale = input.locale === 'en' || input.locale === 'de' ? input.locale : 'tr';
+  const url = `${input.siteUrl}/${locale}${toLocalizedPublicPath(locale, input.path)}`;
 
   return {
     '@type': 'WebApplication',

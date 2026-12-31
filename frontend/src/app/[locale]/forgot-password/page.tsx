@@ -47,9 +47,9 @@ export default function ForgotPasswordPage() {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
             </svg>
           </div>
-          <h2 className="text-2xl font-serif text-(--gm-text) mb-3">
+          <h1 className="text-2xl font-serif text-(--gm-text) mb-3">
             {uiX('ui_extra_b1_email_sent_title', 'Email Sent')}
-          </h2>
+          </h1>
           <p className="text-(--gm-text-dim) mb-6">
             {uiX('ui_extra_b1_reset_email_sent_body', 'If an account exists with this email address, a password reset link has been sent. Please check your inbox.')}
           </p>
@@ -73,9 +73,9 @@ export default function ForgotPasswordPage() {
 
       <div className="w-full max-w-[var(--gm-w-form)] mx-auto bg-(--gm-surface) p-8 md:p-12 rounded-[24px] border border-(--gm-border-soft) shadow-(--gm-shadow-soft) relative z-10">
         <div className="text-center mb-8">
-          <h3 className="text-3xl font-serif text-(--gm-text) mb-3">
+          <h1 className="text-3xl font-serif text-(--gm-text) mb-3">
             {uiX('ui_extra_b1_forgot_password_title', 'Forgot Password')}
-          </h3>
+          </h1>
           <p className="text-(--gm-text-dim) leading-relaxed">
             {uiX('ui_extra_b1_forgot_password_lead', 'Enter your email address and we will send you a password reset link.')}
           </p>

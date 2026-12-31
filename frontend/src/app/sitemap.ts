@@ -113,6 +113,22 @@ async function fetchBlogItems(locale: PublicLocale): Promise<BlogRouteItem[]> {
   }
 }
 
+/** Yayındaki danışman profilleri; kısa adı olmayan profil dizine kapalı kimlik adresini kullanır. */
+async function fetchConsultants(): Promise<{ slug: string; updatedAt?: string }[]> {
+  try {
+    const res = await fetch(`${API_BASE}/consultants?limit=100`, { next: { revalidate: 3600 } });
+    if (!res.ok) return [];
+    const json = await res.json();
+    const items: unknown = Array.isArray(json) ? json : json?.data ?? json?.items;
+    if (!Array.isArray(items)) return [];
+    return items.flatMap((item: { slug?: string | null; updated_at?: string }) =>
+      item?.slug ? [{ slug: item.slug, updatedAt: item.updated_at }] : [],
+    );
+  } catch {
+    return [];
+  }
+}
+
 async function hasDailyHoroscope(sign: string, locale: PublicLocale): Promise<boolean> {
   try {
     const res = await fetch(
@@ -195,6 +211,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }),
   );
 
+  const consultants = await fetchConsultants();
+  const consultantRoutes: MetadataRoute.Sitemap = LOCALES.flatMap((locale) =>
+    consultants.map(({ slug, updatedAt }) => ({
+      url: localizedUrl(locale, `/consultants/${slug}`),
+      lastModified: new Date(updatedAt || DEFAULT_LASTMOD),
+      changeFrequency: 'weekly' as const,
+      priority: 0.7,
+      alternates: buildAlternates(`/consultants/${slug}`),
+    })),
+  );
+
   const blogItems = (await Promise.all(LOCALES.map((locale) => fetchBlogItems(locale)))).flat();
   const blogTranslations = new Map<string, Partial<Record<PublicLocale, string>>>();
   for (const item of blogItems) {
@@ -220,5 +247,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     };
   });
 
-  return [...staticRoutes, ...signRoutes, ...compatibilityRoutes, ...blogRoutes];
+  return [...staticRoutes, ...signRoutes, ...consultantRoutes, ...compatibilityRoutes, ...blogRoutes];
 }

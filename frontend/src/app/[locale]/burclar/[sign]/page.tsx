@@ -61,11 +61,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const label = getZodiacLabelForLocale(sign, locale);
 
   // Admin `burclar-sign` SEO settings win; fallback is used only when empty.
-  // If the title template contains "{sign}", it is replaced with the sign label.
+  // "{sign}" in the admin title/description is replaced with the localized sign label.
   return buildPageMetadata({
     locale,
     pageKey: 'burclar-sign',
     pathname: `/burclar/${sign}`,
+    vars: { sign: label },
     fallback: {
       title: locale === 'de' ? `${label} Sternzeichen — Eigenschaften und Kompatibilität` : `${label} Zodiac — Traits, Readings and Compatibility`,
       description: locale === 'de'
