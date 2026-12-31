@@ -18,6 +18,7 @@ import { createUserNotification } from '../notifications/service';
 import { dispatchPushToUser } from '../notifications/push';
 import { sendTemplatedEmail } from '../emailTemplates/mailer';
 import { getDefaultLocale } from '../_shared';
+import { belongsToConsultantBlog } from './blogOwnership';
 import { notifyText } from '../_shared/notify-i18n';
 import { requestLocale } from '../_shared/api-i18n';
 import { overrideDaySlots } from '../availability/repository';
@@ -230,31 +231,6 @@ async function upsertConsultantSeoI18n(consultantId: string, locale: string, pat
       og_image = VALUES(og_image),
       updated_at = NOW()
   `);
-}
-
-function consultantBlogMarker(consultantId: string): string {
-  return `author_consultant:${consultantId}`;
-}
-
-function mergeConsultantBlogTags(raw: string | null | undefined, consultantId: string): string {
-  const marker = consultantBlogMarker(consultantId);
-  const tags = String(raw || '')
-    .split(/[;,]/)
-    .map((tag) => tag.trim())
-    .filter(Boolean);
-  if (!tags.includes(marker)) tags.push(marker);
-  return tags.join(', ');
-}
-
-function belongsToConsultantBlog(
-  row: { module_key?: string | null; tags?: string | null; author_consultant_id?: string | null },
-  consultantId: string,
-): boolean {
-  if (row.module_key !== 'blog') return false;
-  // Güvenilir kolon önce: set ise sadece ona güven (spoof edilemez).
-  if (row.author_consultant_id != null) return row.author_consultant_id === consultantId;
-  // Legacy (kolon NULL) satırlar için tag-marker fallback — backfill sonrası devre dışı kalır.
-  return String(row.tags || '').split(/[;,]/).map((tag) => tag.trim()).includes(consultantBlogMarker(consultantId));
 }
 
 function rowsFromExecute<T = any>(result: unknown): T[] {
@@ -735,11 +711,11 @@ export async function createBlogPost(req: FastifyRequest, reply: FastifyReply) {
   const created = await customPagesRepo.createCustomPage({
     ...input,
     module_key: 'blog',
-    author_consultant_id: c.id, // güvenilir sahiplik (tag-marker legacy fallback)
+    author_consultant_id: c.id,
     is_published: false,
     featured: input.featured ?? false,
     image_url: input.featured_image ?? null,
-    tags: mergeConsultantBlogTags(input.tags, c.id),
+    tags: input.tags ?? null,
   });
 
   return reply.code(201).send({ data: created });
@@ -771,7 +747,6 @@ export async function updateBlogPost(req: FastifyRequest, reply: FastifyReply) {
     image_url: Object.prototype.hasOwnProperty.call(patch, 'featured_image')
       ? (patch.featured_image || null)
       : undefined,
-    tags: patch.tags !== undefined ? mergeConsultantBlogTags(patch.tags, c.id) : undefined,
     // Danışman düzenlemesi yazıyı yeniden moderasyona düşürür (yayınlanmış içeriğin
     // onay sonrası serbestçe değiştirilmesini önler).
     is_published: false,

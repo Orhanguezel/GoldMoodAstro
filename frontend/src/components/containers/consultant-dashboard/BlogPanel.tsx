@@ -78,7 +78,7 @@ function toForm(post: CustomPageDto): BlogForm {
     slug: safeStr(post.slug),
     summary: safeStr(post.summary),
     content: safeStr(post.content_html),
-    tags: post.tags?.filter((tag) => !tag.startsWith('author_consultant:')).join(', ') || '',
+    tags: post.tags?.join(', ') || '',
     featured_image: safeStr(post.featured_image),
     featured_image_alt: safeStr(post.featured_image_alt),
     editorialConsent: false,
