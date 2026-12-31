@@ -17,6 +17,7 @@ import Link from 'next/link';
 import { fetchUiStrings } from '@/i18n/fetchUiStrings.server';
 import { localizeHtmlLinks, toLocalizedPublicPath, type PublicLocale } from '@/i18n/localizedRoutes';
 import { relatedToolsForBlog } from '@/lib/blog/relatedTools';
+import { articleQuestions, followingPosts } from '@/lib/blog/articleExtras';
 
 type PageProps = {
   params: Promise<{ locale: string; slug: string }>;
@@ -136,7 +137,7 @@ export default async function BlogDetailsPage({ params }: PageProps) {
   const slug = safeStr(p?.slug);
   const [page, allPosts] = await Promise.all([
     slug ? fetchCustomPagePublicBySlug({ slug, locale }) : Promise.resolve(null),
-    fetchCustomPagesPublicByModule({ moduleKey: 'blog', locale, limit: 7, orderDir: 'desc' }).catch(() => []),
+    fetchCustomPagesPublicByModule({ moduleKey: 'blog', locale, limit: 50, orderDir: 'desc' }).catch(() => []),
   ]);
   // 2026-07-20 (GSC): yazi yoksa slug'dan SAHTE bir yazi sayfasi uretiliyordu
   // ("Olmayan Yazi" basligi + SSS + yazar kutusu). Google bunu gercek icerik
@@ -164,10 +165,7 @@ export default async function BlogDetailsPage({ params }: PageProps) {
     ? `${siteUrl}${localizePath(locale, `/consultants/${encodeURIComponent(authorSlug)}`)}`
     : `${siteUrl}${localizePath(locale, '/about')}`;
 
-  // Aynı yazıyı listeden çıkar, en fazla 5 tane göster.
-  const relatedPosts = (Array.isArray(allPosts) ? allPosts : [])
-    .filter((post) => safeStr(post?.slug) && safeStr(post?.slug) !== slug)
-    .slice(0, 5);
+  const relatedPosts = followingPosts(Array.isArray(allPosts) ? allPosts : [], slug);
   const html = page
     ? localizeHtmlLinks(stripLeadingTitleHeading(downgradeH1ToH2(extractHtmlFromAny(page)), title), siteUrl)
     : '';
@@ -212,7 +210,9 @@ export default async function BlogDetailsPage({ params }: PageProps) {
       pricing: 'Preise',
     },
   }[publicLocale];
-  const faqItems = locale === 'tr'
+  // Yazının kendi soruları varsa her yazıda aynı olan genel sorular gösterilmez.
+  const ownQuestions = articleQuestions(html);
+  const generalQuestions = locale === 'tr'
     ? [
         {
           question: 'Bu içerik nasıl hazırlanır?',
@@ -267,7 +267,7 @@ export default async function BlogDetailsPage({ params }: PageProps) {
             speakableSelectors: ['h1', '[data-speakable]'],
             inLanguage: locale,
           }),
-          faqSchema(faqItems),
+          faqSchema(ownQuestions.length ? ownQuestions : generalQuestions),
         ])}
       />
       <Banner title={title} compact />
@@ -340,11 +340,13 @@ export default async function BlogDetailsPage({ params }: PageProps) {
               </div>
             </section>
 
-            <FaqAccordion
-              items={faqItems}
-              title={locale === 'tr' ? 'Bu Yazı Hakkında Sorular' : locale === 'de' ? 'Fragen zu diesem Artikel' : 'Questions About This Article'}
-              eyebrow={locale === 'tr' ? 'SSS' : 'FAQ'}
-            />
+            {ownQuestions.length ? null : (
+              <FaqAccordion
+                items={generalQuestions}
+                title={locale === 'tr' ? 'Bu Yazı Hakkında Sorular' : locale === 'de' ? 'Fragen zu diesem Artikel' : 'Questions About This Article'}
+                eyebrow={locale === 'tr' ? 'SSS' : 'FAQ'}
+              />
+            )}
 
           </div>
 
