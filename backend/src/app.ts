@@ -3,6 +3,7 @@ import jwt from '@fastify/jwt';
 import cookie from '@fastify/cookie';
 import multipart from '@fastify/multipart';
 import rateLimit from '@fastify/rate-limit';
+import { rateLimitOptions } from './core/rateLimit';
 import swagger from '@fastify/swagger';
 import swaggerUi from '@fastify/swagger-ui';
 import fp from 'fastify-plugin';
@@ -107,19 +108,7 @@ export async function createApp() {
     cookie: { cookieName: 'access_token', signed: false },
   });
 
-  await app.register(rateLimit, {
-    global: true,
-    max: 300,
-    timeWindow: '1 minute',
-    hook: 'onRequest',
-    errorResponseBuilder: (_req, context) => ({
-      success: false,
-      error: {
-        message: 'rate_limit_exceeded',
-        retry_after: Math.ceil(context.ttl / 1000),
-      },
-    }),
-  });
+  await app.register(rateLimit, rateLimitOptions);
 
   app.addHook('onRequest', localeMiddleware);
 
