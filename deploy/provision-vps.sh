@@ -326,6 +326,7 @@ remote_sh <<'BASH'
 set -euo pipefail
 rm -f /etc/nginx/sites-enabled/goldmoodastro-bootstrap.conf
 ln -sf /var/www/goldmoodastro/nginx/goldmoodastro.conf /etc/nginx/sites-enabled/goldmoodastro.conf
+ln -sf /var/www/goldmoodastro/nginx/unknown-host.conf /etc/nginx/sites-enabled/unknown-host.conf
 nginx -t
 systemctl reload nginx
 echo "  → nginx reload OK"
