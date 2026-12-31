@@ -4,6 +4,7 @@ import { and, eq } from 'drizzle-orm';
 import { db } from '@/db/client';
 import {
   computeNatalChart,
+  houseFor,
   computeSynastry,
   computeTransitChart,
 } from '@goldmood/shared-backend/modules/astrology';
@@ -88,7 +89,9 @@ function rowToInput(row: BirthChartRow): CreateBirthChartInput {
 
 function chartDataNeedsRefresh(row: BirthChartRow) {
   const chart = row.chart_data as BirthChartRow['chart_data'] | undefined;
-  return !chart?.house_accuracy || chart.input?.houseSystem === 'equal';
+  if (!chart?.house_accuracy || chart.input?.houseSystem === 'equal') return true;
+  // Ev numarası kayıtlı ev sınırlarıyla uyuşmuyorsa harita eski hesapla kaydedilmiştir.
+  return Object.values(chart.planets).some((planet) => planet.house !== houseFor(planet.longitude, chart.houses));
 }
 
 async function refreshChartDataIfNeeded(row: BirthChartRow) {

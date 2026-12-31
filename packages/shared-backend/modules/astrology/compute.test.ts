@@ -1,7 +1,7 @@
 /// <reference types="bun-types" />
 
 import { describe, expect, test } from 'bun:test';
-import { computeNatalChart } from './compute';
+import { computeNatalChart, houseFor } from './compute';
 import type { BirthChartInput } from './types';
 
 function expectClose(actual: number, expected: number, precision = 3) {
@@ -23,7 +23,6 @@ describe('computeNatalChart houses', () => {
         latitude: 40.98,
         longitude: 27.51,
       },
-      // Placidus + swe.house_pos: Güneş 12. ev (eski uydurma formül 9. ev gösteriyordu)
       expected: { asc: 106.9766, mc: 357.2356, sunHouse: 12 },
     },
     {
@@ -35,7 +34,8 @@ describe('computeNatalChart houses', () => {
         latitude: 41.0082,
         longitude: 28.9784,
       },
-      expected: { asc: 16.1992, mc: 278.5936, sunHouse: 11 },
+      // Öğle vakti Güneş tepe noktasının hemen yanındadır: 10. ev.
+      expected: { asc: 16.1992, mc: 278.5936, sunHouse: 10 },
     },
     {
       name: 'New York 1990-07-15 08:30 America/New_York',
@@ -46,7 +46,7 @@ describe('computeNatalChart houses', () => {
         latitude: 40.7128,
         longitude: -74.006,
       },
-      expected: { asc: 145.7419, mc: 49.0508, sunHouse: 9 },
+      expected: { asc: 145.7419, mc: 49.0508, sunHouse: 11 },
     },
     {
       // Tarihsel TZ regresyon guard'ı: Türkiye 1979 yaz boyu UTC+3 (DST yok).
@@ -60,7 +60,7 @@ describe('computeNatalChart houses', () => {
         latitude: 39.35,
         longitude: 33.72,
       },
-      expected: { asc: 330.3574, mc: 253.3077, sunHouse: 5 },
+      expected: { asc: 330.3574, mc: 253.3077, sunHouse: 4 },
     },
   ];
 
@@ -74,6 +74,31 @@ describe('computeNatalChart houses', () => {
       expectClose(chart.ascendant.longitude, expected.asc);
       expectClose(chart.midheaven.longitude, expected.mc);
       expect(chart.planets.sun.house).toBe(expected.sunHouse);
+    });
+  }
+
+  test('planet houses follow the drawn cusps at every longitude', async () => {
+    for (const { input } of cases) {
+      const chart = await computeNatalChart(input);
+      for (const planet of Object.values(chart.planets)) {
+        expect(planet.house).toBe(houseFor(planet.longitude, chart.houses));
+      }
+    }
+  });
+
+  // Ufuk sınaması: Güneş doğduktan sonra ufkun üstündedir (7–12), doğmadan önce altındadır (1–6).
+  // Ev numarası doğum yerinin boylamını yok sayarsa bu sınama düşer.
+  const horizon = [
+    { name: 'Istanbul', tzIana: 'Europe/Istanbul', latitude: 41.006, longitude: 28.976, before: '07:00:00', after: '08:00:00' },
+    { name: 'Van', tzIana: 'Europe/Istanbul', latitude: 38.5, longitude: 43.38, before: '06:00:00', after: '07:00:00' },
+    { name: 'New York', tzIana: 'America/New_York', latitude: 40.7, longitude: -74, before: '06:50:00', after: '07:50:00' },
+  ];
+  for (const { name, before, after, ...place } of horizon) {
+    test(`${name}: sun crosses from house 1 to house 12 at sunrise`, async () => {
+      const night = await computeNatalChart({ date: '2000-01-15', time: before, ...place });
+      const morning = await computeNatalChart({ date: '2000-01-15', time: after, ...place });
+      expect(night.planets.sun.house).toBe(1);
+      expect(morning.planets.sun.house).toBe(12);
     });
   }
 

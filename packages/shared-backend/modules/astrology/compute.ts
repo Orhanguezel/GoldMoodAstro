@@ -166,7 +166,11 @@ function wholeSignCusps(ascendantLongitude: number): HouseCusp[] {
   return cuspsFromLongitudes(Array.from({ length: 12 }, (_, index) => firstHouseStart + index * 30));
 }
 
-function houseFor(longitude: number, houses: HouseCusp[]) {
+/**
+ * Gezegenin evi, haritada çizilen ev sınırlarından (cusp) okunur; böylece numara ile çizim hep aynıdır.
+ * Sınırlar doğum yerinin boylamını zaten içerir.
+ */
+export function houseFor(longitude: number, houses: HouseCusp[]) {
   const firstCusp = houses[0]?.longitude ?? 0;
   const planetOffset = norm(longitude - firstCusp);
 
@@ -177,28 +181,6 @@ function houseFor(longitude: number, houses: HouseCusp[]) {
   }
 
   return 12;
-}
-
-/** Swiss Ephemeris swe.house_pos — authoritative planet house (Placidus etc.). */
-function planetHouse(
-  swe: SwissEph,
-  julianDay: number,
-  input: BirthChartInput,
-  hsys: string,
-  longitude: number,
-  planetLatitude: number,
-  houses: HouseCusp[],
-): number {
-  try {
-    const armc = swe.sidtime(julianDay) * 15;
-    const housePos = swe.house_pos(armc, input.latitude, 23.4392911, hsys, longitude, planetLatitude);
-    if (!Number.isFinite(housePos)) return houseFor(longitude, houses);
-    const house = Math.floor(housePos);
-    if (house >= 1 && house <= 12) return house;
-    return ((house % 12) + 12) % 12 || 12;
-  } catch {
-    return houseFor(longitude, houses);
-  }
 }
 
 function houseSystemForInput(input: BirthChartInput) {
@@ -215,7 +197,6 @@ function calculateHouses(
   ascendant: HouseCusp;
   midheaven: HouseCusp;
   houseSystem: NonNullable<BirthChartInput['houseSystem']>;
-  houseSystemCode: string;
 } {
   const requestedSystem = houseSystemForInput(input);
   const hsys = HOUSE_SYSTEM_CODES[requestedSystem];
@@ -248,7 +229,6 @@ function calculateHouses(
       ...signFor(midheavenLongitude),
     },
     houseSystem: requestedSystem,
-    houseSystemCode: hsys,
   };
 }
 
@@ -311,15 +291,7 @@ export async function computeNatalChart(input: BirthChartInput): Promise<NatalCh
       distance: Number(Number(pos[2] ?? 0).toFixed(6)),
       speed: Number(Number(pos[3] ?? 0).toFixed(6)),
       ...signFor(longitude),
-      house: planetHouse(
-        swe,
-        julianDay,
-        input,
-        houseData.houseSystemCode,
-        longitude,
-        Number(pos[1] ?? 0),
-        houseData.houses,
-      ),
+      house: houseFor(longitude, houseData.houses),
       retrograde: Number(pos[3] ?? 0) < 0,
     };
   }

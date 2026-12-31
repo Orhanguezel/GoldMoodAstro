@@ -15,6 +15,8 @@ import { useAuthStore } from '@/features/auth/auth.store';
 import ShareCard from '@/components/common/ShareCard';
 import { useUiSection } from '@/i18n';
 import { localizePath } from '@/integrations/shared';
+import { SIGN_LABELS } from '@/lib/zodiac/pair';
+import { PLANET_LABELS } from '@/lib/zodiac/planets';
 
 const PLANET_ORDER: PlanetKey[] = [
   'sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto',
@@ -22,11 +24,15 @@ const PLANET_ORDER: PlanetKey[] = [
 
 const SIGN_SYMBOLS = ['♈', '♉', '♊', '♋', '♌', '♍', '♎', '♏', '♐', '♑', '♒', '♓'];
 
-const SIGN_LABELS: Record<string, string> = {
-  aries: 'Aries', taurus: 'Taurus', gemini: 'Gemini', cancer: 'Cancer',
-  leo: 'Leo', virgo: 'Virgo', libra: 'Libra', scorpio: 'Scorpio',
-  sagittarius: 'Sagittarius', capricorn: 'Capricorn', aquarius: 'Aquarius', pisces: 'Pisces',
-};
+const CHART_TEXT = {
+  tr: { dateLocale: 'tr-TR', house: 'ev', retrograde: 'Retro', share: 'Doğum haritamı GoldMoodAstro’da çıkardım ✨', rising: 'Yükselen', discover: 'Siz de kendi haritanızı çıkarın:' },
+  en: { dateLocale: 'en-US', house: 'house', retrograde: 'Retro', share: 'I created my birth chart on GoldMoodAstro ✨', rising: 'Rising', discover: 'Discover yours too:' },
+  de: { dateLocale: 'de-DE', house: 'Haus', retrograde: 'Retro', share: 'Ich habe mein Geburtshoroskop auf GoldMoodAstro erstellt ✨', rising: 'Aszendent', discover: 'Entdecke auch deins:' },
+} as const;
+
+function chartLocale(locale: string): keyof typeof CHART_TEXT {
+  return locale === 'en' || locale === 'de' ? locale : 'tr';
+}
 
 function point(longitude: number, radius: number, center = 180) {
   const angle = ((longitude - 90) * Math.PI) / 180;
@@ -53,7 +59,8 @@ function aspectVisual(type: string) {
   };
 }
 
-function ChartWheel({ chart }: { chart: NatalChart }) {
+function ChartWheel({ chart, locale }: { chart: NatalChart; locale: string }) {
+  const lang = chartLocale(locale);
   const planets = useMemo(() => PLANET_ORDER.map((key) => chart.planets[key]).filter(Boolean), [chart]);
 
   return (
@@ -156,7 +163,7 @@ function ChartWheel({ chart }: { chart: NatalChart }) {
               textAnchor="middle"
               className="fill-[var(--gm-text)] text-[24px] font-serif opacity-90 cursor-help"
             >
-              <title>{planet.name} in {planet.sign_label} ({planet.house}. House)</title>
+              <title>{`${PLANET_LABELS[lang][planet.key]}: ${SIGN_LABELS[lang][planet.sign]}, ${planet.house}. ${CHART_TEXT[lang].house}`}</title>
               {planet.symbol}
             </text>
           );
@@ -169,6 +176,9 @@ function ChartWheel({ chart }: { chart: NatalChart }) {
 export default function BirthChartPageClient() {
   const params = useParams<{ locale?: string }>();
   const locale = params?.locale || 'tr';
+  const lang = chartLocale(locale);
+  const text = CHART_TEXT[lang];
+  const signLabel = (sign?: string) => (sign ? SIGN_LABELS[lang][sign] ?? sign : '');
   const { ui } = useUiSection('ui_extra' as any);
   const { isAuthenticated } = useAuthStore();
   const [chart, setChart] = useState<BirthChart | null>(null);
@@ -237,7 +247,7 @@ export default function BirthChartPageClient() {
                   </div>
                   <div className="flex items-center gap-4 text-[var(--gm-text-dim)]">
                     <Calendar className="w-4 h-4 text-[var(--gm-primary)]" />
-                    <span className="text-sm font-medium">{new Date(chart.dob).toLocaleDateString(locale === 'tr' ? 'tr-TR' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
+                    <span className="text-sm font-medium">{new Date(chart.dob).toLocaleDateString(text.dateLocale, { day: 'numeric', month: 'long', year: 'numeric' })}</span>
                   </div>
                   <div className="flex items-center gap-4 text-[var(--gm-text-dim)]">
                     <Clock className="w-4 h-4 text-[var(--gm-primary)]" />
@@ -248,12 +258,12 @@ export default function BirthChartPageClient() {
                 <div className="mt-12 pt-8 border-t border-[var(--gm-border-soft)] space-y-4">
                   <ShareCard
                     title={ui('ui_extra_b0_bc_share_title', 'Share My Birth Chart')}
-                    shareText={`I created my birth chart on GoldMoodAstro ✨\n☀️ Sun: ${SIGN_LABELS[chart.chart_data.planets.sun?.sign || ''] || chart.chart_data.planets.sun?.sign}  •  🌙 Moon: ${SIGN_LABELS[chart.chart_data.planets.moon?.sign || ''] || chart.chart_data.planets.moon?.sign}  •  ↑ Rising: ${SIGN_LABELS[chart.chart_data.ascendant?.sign || ''] || chart.chart_data.ascendant?.sign}\nDiscover yours too:`}
+                    shareText={`${text.share}\n☀️ ${PLANET_LABELS[lang].sun}: ${signLabel(chart.chart_data.planets.sun?.sign)}  •  🌙 ${PLANET_LABELS[lang].moon}: ${signLabel(chart.chart_data.planets.moon?.sign)}  •  ↑ ${text.rising}: ${signLabel(chart.chart_data.ascendant?.sign)}\n${text.discover}`}
                     variant="birth-chart"
                     data={{
-                      sun: SIGN_LABELS[chart.chart_data.planets.sun?.sign || ''] || chart.chart_data.planets.sun?.sign,
-                      moon: SIGN_LABELS[chart.chart_data.planets.moon?.sign || ''] || chart.chart_data.planets.moon?.sign,
-                      rising: SIGN_LABELS[chart.chart_data.ascendant?.sign || ''] || chart.chart_data.ascendant?.sign
+                      sun: signLabel(chart.chart_data.planets.sun?.sign),
+                      moon: signLabel(chart.chart_data.planets.moon?.sign),
+                      rising: signLabel(chart.chart_data.ascendant?.sign)
                     }}
                   />
                   <button
@@ -308,7 +318,7 @@ export default function BirthChartPageClient() {
 
             <section className="rounded-3xl border border-[var(--gm-primary)]/20 bg-[var(--gm-surface)] p-8 md:p-12 relative overflow-hidden shadow-[var(--gm-shadow-soft)]">
               
-              <ChartWheel chart={chart.chart_data} />
+              <ChartWheel chart={chart.chart_data} locale={locale} />
               
               <div className="mt-16 grid gap-6 sm:grid-cols-2">
                 {PLANET_ORDER.map((key) => {
@@ -321,17 +331,17 @@ export default function BirthChartPageClient() {
                       </span>
                       <div className="flex-1">
                         <div className="flex items-center justify-between mb-1">
-                          <span className="text-sm font-bold text-[var(--gm-text)] uppercase tracking-wider">{planet.name}</span>
+                          <span className="text-sm font-bold text-[var(--gm-text)] uppercase tracking-wider">{PLANET_LABELS[lang][key]}</span>
                           <span className="text-[10px] text-[var(--gm-primary)] font-bold">{planet.house}. {ui('ui_extra_b0_bc_house_label', 'EV')}</span>
                         </div>
                         <div className="text-xs text-[var(--gm-text-dim)] flex items-center gap-2">
-                          <span className="text-[var(--gm-primary)]">{SIGN_LABELS[planet.sign] ?? planet.sign_label}</span>
+                          <span className="text-[var(--gm-primary)]">{signLabel(planet.sign)}</span>
                           <span className="opacity-30">·</span>
                           <span>{formatDegree(planet)}</span>
                           {planet.retrograde && (
                             <>
                               <span className="opacity-30">·</span>
-                              <span className="text-[var(--gm-error)] font-bold">RETRO</span>
+                              <span className="text-[var(--gm-error)] font-bold">{text.retrograde}</span>
                             </>
                           )}
                         </div>
