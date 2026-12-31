@@ -10,6 +10,7 @@ import { useUiSection } from '@/i18n';
 
 import PageContainer from '@/components/common/PageContainer';
 import { fbEvent, metaEventId } from '@/lib/fbpixel';
+import { gaEventWhenReady } from '@/lib/ga';
 
 export default function BookingPaymentCallbackPage() {
   const params = useParams();
@@ -36,6 +37,12 @@ export default function BookingPaymentCallbackPage() {
           },
           metaEventId.purchase(orderId),
         );
+        // GA4 aynı transaction_id'yi bir kez sayar; sayfa yenilemesi ikinci satış üretmez.
+        return gaEventWhenReady('purchase', {
+          transaction_id: orderId,
+          currency: 'TRY',
+          ...(value !== null && Number.isFinite(value) ? { value } : {}),
+        });
       }
     } else if (!status && bookingId) {
       fbEvent(

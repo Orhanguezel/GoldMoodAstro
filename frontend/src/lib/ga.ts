@@ -25,3 +25,19 @@ export function gaEvent(name: string, params: Record<string, unknown> = {}): voi
     /* analytics asla akışı bozmamalı */
   }
 }
+
+/**
+ * Olayı GA4 hazır olunca (izin var ve config gönderilmiş) bir kez gönderir.
+ * Ödeme dönüşü gibi, sayfa açılır açılmaz gönderilmesi gereken olaylar içindir.
+ * Dönen işlev beklemeyi iptal eder.
+ */
+export function gaEventWhenReady(name: string, params: Record<string, unknown> = {}): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const send = () => gaEvent(name, params);
+  if ((window as Window & { __gaConfigured?: boolean }).__gaConfigured) {
+    send();
+    return () => {};
+  }
+  window.addEventListener('goldmoodastro:ga-ready', send, { once: true });
+  return () => window.removeEventListener('goldmoodastro:ga-ready', send);
+}

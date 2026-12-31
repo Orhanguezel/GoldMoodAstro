@@ -14,6 +14,7 @@ import {
   Star
 } from 'lucide-react';
 import { useReadYildiznameMutation } from '@/integrations/rtk/public/yildizname.public.endpoints';
+import { gaEvent } from '@/lib/ga';
 import { toast } from 'sonner';
 import { useParams, useRouter } from 'next/navigation';
 
@@ -75,7 +76,8 @@ export default function YildiznamePage() {
         mother_name: formData.mother_name,
         birth_year: parseInt(formData.birth_year)
       }).unwrap();
-      
+      gaEvent('calculator_completed', { source: 'yildizname' });
+
       setTimeout(() => {
         router.push(`/${locale}/yildizname/result/${res.id}`);
       }, 4000);

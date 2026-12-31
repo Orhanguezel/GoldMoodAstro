@@ -216,6 +216,10 @@ export default function AnalyticsScripts() {
                     anonymize_ip: true,
                     send_page_view: false
                   });
+
+                  // config'ten önce gönderilen olay GA4'e ulaşmaz; bekleyenler buradan sonra gönderilir
+                  window.__gaConfigured = true;
+                  window.dispatchEvent(new Event('goldmoodastro:ga-ready'));
                 `}
               </Script>
             </>

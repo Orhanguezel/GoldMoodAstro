@@ -242,7 +242,7 @@ export const initStripeCheckout: RouteHandler<{ Params: { id: string } }> = asyn
   const isCredits = String(order.notes || '').includes('credits_purchase');
   const successUrl = isCredits
     ? `${siteUrl}/${requestLocale}/me/credits?status=success&order_id=${orderId}`
-    : `${siteUrl}/${requestLocale}/booking/payment?status=success&order_id=${orderId}`;
+    : `${siteUrl}/${requestLocale}/booking/payment?status=success&order_id=${orderId}&booking_id=${encodeURIComponent(String(order.booking_id ?? ''))}&value=${encodeURIComponent(String(order.total_amount ?? ''))}`;
   const cancelUrl = isCredits
     ? `${siteUrl}/${requestLocale}/me/credits?status=cancelled&order_id=${orderId}`
     : `${siteUrl}/${requestLocale}/booking/payment?status=cancelled&order_id=${orderId}`;

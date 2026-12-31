@@ -6,7 +6,7 @@
 // =============================================================
 'use client';
 
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useAnalyticsSettings } from './useAnalyticsSettings';
 
@@ -16,6 +16,7 @@ declare global {
     gtag?: (...args: any[]) => void;
     fbq?: (...args: any[]) => void;
     __analyticsConsentGranted?: boolean;
+    __gaConfigured?: boolean;
   }
 }
 
@@ -47,6 +48,18 @@ export default function GAViewPages() {
 
   const lastAbsUrlRef = useRef<string>('');
 
+  // İzin ya da GA4 sonradan hazır olursa o anki sayfa da sayılır.
+  const [readyTick, setReadyTick] = useState(0);
+  useEffect(() => {
+    const bump = () => setReadyTick((n) => n + 1);
+    window.addEventListener('goldmoodastro:analytics-consent', bump);
+    window.addEventListener('goldmoodastro:ga-ready', bump);
+    return () => {
+      window.removeEventListener('goldmoodastro:analytics-consent', bump);
+      window.removeEventListener('goldmoodastro:ga-ready', bump);
+    };
+  }, []);
+
   useEffect(() => {
     if (!hasAnyAnalytics) return;
     
@@ -57,6 +70,7 @@ export default function GAViewPages() {
       try {
         if (typeof window === 'undefined') return;
         if (window.__analyticsConsentGranted !== true) return;
+        if (hasGa && !hasGtm && !window.__gaConfigured) return;
 
         const path = (url || '/').split(/[?#]/)[0] || '/';
         const abs = window.location.origin + path;
@@ -97,7 +111,7 @@ export default function GAViewPages() {
     send(nextUrl);
 
     // No routeChangeComplete in App Router. The effect itself runs on change.
-  }, [pathname, searchParams, hasAnyAnalytics, hasGtm, hasGa, hasFbPixel, locale]);
+  }, [pathname, searchParams, hasAnyAnalytics, hasGtm, hasGa, hasFbPixel, locale, readyTick]);
 
   return null;
 }

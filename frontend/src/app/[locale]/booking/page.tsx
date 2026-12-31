@@ -168,12 +168,11 @@ export default function BookingPage() {
         source_id: sourceMatch?.[1],
       } as any).unwrap();
 
-      // GA4 conversion (key event): paid session -> purchase + value
+      // Ödeme henüz alınmadı; `purchase` ödeme dönüş sayfasında gönderilir.
       const bookingId = (booking as any).id ?? (booking as any).booking?.id;
-      gaEvent('purchase', {
+      gaEvent('begin_checkout', {
         value: finalPrice,
         currency: 'TRY',
-        transaction_id: bookingId,
         items: [
           {
             item_id: consultantId,
