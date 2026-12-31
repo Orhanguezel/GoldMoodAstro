@@ -8,8 +8,11 @@ function configuredIndexNowKey(): string {
   ).trim();
 }
 
-export async function GET(request: Request) {
-  const indexNowKey = new URL(request.url).pathname.replace(/^\//, '').replace(/\.txt$/, '');
+// Dış adres /<anahtar>.txt; next.config.js buraya yönlendirir. Next "[x].txt" klasörünü değişken saymaz.
+export const dynamic = 'force-dynamic';
+
+export async function GET(_request: Request, { params }: { params: Promise<{ key: string }> }) {
+  const { key: indexNowKey } = await params;
   const key = configuredIndexNowKey();
 
   if (!key || indexNowKey !== key) {

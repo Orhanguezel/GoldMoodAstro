@@ -130,6 +130,12 @@ const nextConfig = {
     ];
   },
 
+  async rewrites() {
+    return [
+      { source: '/:key([0-9a-f]{32}).txt', destination: '/api/indexnow-key/:key' },
+    ];
+  },
+
   async redirects() {
     return [
       // www → non-www
