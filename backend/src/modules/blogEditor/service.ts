@@ -6,12 +6,11 @@ import type { PoolConnection, RowDataPacket } from 'mysql2/promise';
 import { env } from '@/core/env';
 import { pool } from '@/db/client';
 import {
-  coverType, publicationGaps, revision, safeHtml, scheduleProblem, splitTags, tagsWithCategory, unpackHtml, utcIso, utcSql,
+  coverType, DEFAULT_LOCALE, draftTarget, publicationGaps, revision, safeHtml, scheduleProblem, splitTags, tagsWithCategory, unpackHtml, utcIso, utcSql,
   type BlogPage, type BlogText, type Input, type Publication,
 } from './rules';
 
 const PAGE = 200;
-const DEFAULT_LOCALE = 'tr';
 
 export class BlogError extends Error {
   constructor(code: string, readonly status: number) { super(code); }
@@ -74,11 +73,11 @@ const absolute = (address: string | null) => {
 };
 
 export async function list({ status }: Input<'list'>) {
-  const [rows] = await pool.query<RowDataPacket[]>(`SELECT COALESCE(MAX(CASE WHEN i.locale=? THEN i.slug END),MIN(i.slug)) AS slug,p.updated_at
+  const [rows] = await pool.query<RowDataPacket[]>(`SELECT i.slug,p.updated_at
     FROM custom_pages p JOIN custom_pages_i18n i ON i.custom_page_id=p.id
     LEFT JOIN custom_page_publications s ON s.custom_page_id=p.id
     WHERE p.module_key='blog' AND p.is_published=0 AND s.publish_at IS ${status === 'scheduled' ? 'NOT NULL' : 'NULL'}
-    GROUP BY p.id,p.updated_at ORDER BY p.updated_at DESC,p.id LIMIT ${PAGE + 1}`, [DEFAULT_LOCALE]);
+    ORDER BY p.updated_at DESC,p.id,i.locale=? DESC,i.locale LIMIT ${PAGE + 1}`, [DEFAULT_LOCALE]);
   return { items: rows.slice(0, PAGE).map((row) => ({ slug: String(row.slug), updatedAt: utcIso(row.updated_at) })), more: rows.length > PAGE };
 }
 
@@ -92,6 +91,7 @@ export async function read({ slug }: Input<'read'>) {
     ...stateOf(found), html: unpackHtml(text.content), excerpt: text.summary, seoTitle: text.meta_title,
     seoDescription: text.meta_description, category: splitTags(text.tags)[0] ?? null, coverAlt: text.featured_image_alt,
     coverUrl: absolute(page.featured_image), contentHash, locale: text.locale, translationGroup: page.id,
+    translations: page.texts.map(({ locale, slug }) => ({ locale, slug })),
     review: publication?.approval_hash && publication.approved_at
       ? { current: publication.approval_hash === contentHash, reviewedAt: utcIso(publication.approved_at) } : null,
   };
@@ -113,22 +113,26 @@ export async function draft(input: Input<'draft'>, cover: Buffer | null) {
   const stored = cover && await storeCover(input.slug, cover);
   try {
     return await transaction(async (db) => {
-      const current = await find(db, input.slug, true);
+      const bySlug = await find(db, input.slug, true);
+      const original = input.translationOf ? await find(db, input.translationOf, true) : null;
+      const target = draftTarget(input, bySlug, original);
+      if ('error' in target) throw new BlogError(target.error, target.status);
+      const current = input.translationOf ? original : bySlug;
       if (current && current.page.is_published === 1) throw new BlogError('yazi_yayinda', 409);
       if (current?.publication?.publish_at) throw new BlogError('yazi_taslak_degil', 409);
-      const id = current?.page.id ?? randomUUID();
+      const id = target.pageId ?? randomUUID();
       const image = stored?.url ?? current?.page.featured_image ?? null;
       if (current) await db.query('UPDATE custom_pages SET featured_image=?,updated_at=UTC_TIMESTAMP(3) WHERE id=?', [image, id]);
       else await db.query("INSERT INTO custom_pages (id,module_key,is_published,seo_index,featured_image) VALUES (?,'blog',0,1,?)", [id, image]);
-      const old = current?.text;
+      const { old, locale } = target;
       const fields = {
-        title: input.title, content: JSON.stringify({ html: input.html }),
+        slug: input.slug, title: input.title, content: JSON.stringify({ html: input.html }),
         summary: input.excerpt ?? old?.summary ?? null, featured_image_alt: input.coverAlt ?? old?.featured_image_alt ?? null,
         meta_title: input.seoTitle ?? old?.meta_title ?? null, meta_description: input.seoDescription ?? old?.meta_description ?? null,
         tags: tagsWithCategory(old?.tags ?? null, input.category),
       };
       if (old) await db.query('UPDATE custom_pages_i18n SET ? WHERE custom_page_id=? AND locale=?', [fields, id, old.locale]);
-      else await db.query('INSERT INTO custom_pages_i18n SET ?', [{ id: randomUUID(), custom_page_id: id, locale: DEFAULT_LOCALE, slug: input.slug, ...fields }]);
+      else await db.query('INSERT INTO custom_pages_i18n SET ?', [{ id: randomUUID(), custom_page_id: id, locale, ...fields }]);
       return { id, slug: input.slug, status: 'draft', coverMediaId: null };
     });
   } catch (error) {

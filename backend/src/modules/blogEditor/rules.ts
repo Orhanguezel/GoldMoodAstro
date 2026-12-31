@@ -4,6 +4,8 @@ import { z } from 'zod';
 import { findRiskyTopics } from '@goldmood/shared-backend/modules/_shared/contentModeration';
 
 export const MAX_DAYS = 90;
+export const LOCALES = ['tr', 'en', 'de'] as const;
+export const DEFAULT_LOCALE = LOCALES[0];
 
 export type BlogText = {
   locale: string; title: string; slug: string; content: string | null; summary: string | null;
@@ -25,7 +27,8 @@ export const actions = {
   }).strict(),
   schedule: z.object({ slug, publishAt: z.string().datetime({ offset: true }).nullable() }).strict(),
   draft: z.object({
-    slug, title: plain(255).pipe(z.string().min(3)), html: z.string().trim().min(10).max(100_000),
+    slug, locale: z.enum(LOCALES).optional(), translationOf: slug.optional(),
+    title: plain(255).pipe(z.string().min(3)), html: z.string().trim().min(10).max(100_000),
     category: plain(100).optional(), excerpt: plain(500).optional(), seoTitle: plain(255).optional(),
     seoDescription: plain(320).optional(), coverAlt: plain(255).optional(),
   }).strict(),
@@ -70,6 +73,22 @@ export const splitTags = (tags: string | null) => (tags ?? '').split(/[;,]/).map
 /** Kategori ayrı kolonda durmaz: yazının ilk etiketidir. */
 export const tagsWithCategory = (tags: string | null, category?: string) => category
   ? [category, ...splitTags(tags).filter((tag) => tag !== category)].join(',').slice(0, 500) : tags;
+
+type Found = { page: Pick<BlogPage, 'id' | 'texts'>; text: BlogText } | null;
+export type DraftTarget = { error: string; status: number } | { pageId: string | null; locale: string; old: BlogText | null };
+
+/** Taslağın yazılacağı yazıyı ve dili seçer. Çeviri, aynı yazının başka dildeki metnidir. */
+export function draftTarget(input: { locale?: string; translationOf?: string }, bySlug: Found, original: Found): DraftTarget {
+  if (!input.translationOf) {
+    if (bySlug && input.locale && bySlug.text.locale !== input.locale) return { error: 'kisa_ad_kullaniliyor', status: 409 };
+    return { pageId: bySlug?.page.id ?? null, locale: bySlug?.text.locale ?? input.locale ?? DEFAULT_LOCALE, old: bySlug?.text ?? null };
+  }
+  if (!original) return { error: 'yazi_bulunamadi', status: 404 };
+  const { locale } = input;
+  if (!locale || locale === original.text.locale) return { error: 'gecersiz_istek', status: 422 };
+  if (bySlug && (bySlug.page.id !== original.page.id || bySlug.text.locale !== locale)) return { error: 'kisa_ad_kullaniliyor', status: 409 };
+  return { pageId: original.page.id, locale, old: original.page.texts.find((text) => text.locale === locale) ?? null };
+}
 
 const byLocale = (texts: BlogText[]) => [...texts].sort((a, b) => a.locale.localeCompare(b.locale, 'en'));
 

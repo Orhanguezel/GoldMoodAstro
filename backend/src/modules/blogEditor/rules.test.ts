@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { actions, coverType, publicationGaps, revision, safeHtml, scheduleProblem, tagsWithCategory, unpackHtml, utcIso, utcSql, type BlogPage, type BlogText } from './rules';
+import { actions, coverType, draftTarget, publicationGaps, revision, safeHtml, scheduleProblem, tagsWithCategory, unpackHtml, utcIso, utcSql, type BlogPage, type BlogText } from './rules';
 
 const text = (over: Partial<BlogText> = {}): BlogText => ({
   locale: 'tr', title: 'Doğum haritası nedir?', slug: 'dogum-haritasi-nedir', content: JSON.stringify({ html: '<p>Kısa yanıt.</p>' }),
@@ -63,4 +63,25 @@ test('onay dört denetimin hepsini ve bilinen alanları ister', () => {
   expect(actions.review.safeParse({ ...base, checks }).success).toBe(true);
   expect(actions.review.safeParse({ ...base, checks: { ...checks, humanReview: false } }).success).toBe(false);
   expect(actions.draft.safeParse({ slug: 'Yazı Adı', title: 'Başlık', html: '<p>metin metin</p>' }).success).toBe(false);
+});
+
+test('çeviri aynı yazıya, istenen dilde yazılır', () => {
+  const tr = text();
+  const en = text({ locale: 'en', slug: 'birth-chart' });
+  const original = { page: page({ texts: [tr, en] }), text: tr };
+  const single = { page: page(), text: tr };
+  expect(draftTarget({ locale: 'en', translationOf: tr.slug }, null, single)).toEqual({ pageId: 'p', locale: 'en', old: null });
+  expect(draftTarget({ locale: 'en', translationOf: tr.slug }, { page: original.page, text: en }, original)).toEqual({ pageId: 'p', locale: 'en', old: en });
+  expect(draftTarget({ locale: 'en', translationOf: 'yok-yazi' }, null, null)).toEqual({ error: 'yazi_bulunamadi', status: 404 });
+  for (const locale of [undefined, 'tr']) expect(draftTarget({ locale, translationOf: tr.slug }, null, single)).toEqual({ error: 'gecersiz_istek', status: 422 });
+  const other = { page: page({ id: 'q', texts: [en] }), text: en };
+  expect(draftTarget({ locale: 'en', translationOf: tr.slug }, other, single)).toEqual({ error: 'kisa_ad_kullaniliyor', status: 409 });
+});
+
+test('çevirisi olmayan taslak kısa adıyla bulunur ya da yeni açılır', () => {
+  expect(draftTarget({}, null, null)).toEqual({ pageId: null, locale: 'tr', old: null });
+  expect(draftTarget({ locale: 'de' }, null, null)).toEqual({ pageId: null, locale: 'de', old: null });
+  const found = { page: page(), text: text() };
+  expect(draftTarget({}, found, null)).toEqual({ pageId: 'p', locale: 'tr', old: found.text });
+  expect(draftTarget({ locale: 'en' }, found, null)).toEqual({ error: 'kisa_ad_kullaniliyor', status: 409 });
 });
