@@ -69,6 +69,8 @@ export type CustomPageMergedRow = {
   meta_description: string | null;
   tags: string | null;
   locale_resolved: string | null;
+  /** Dil → kısa ad. Yalnız kısa adla açılan tek sayfada dolar. */
+  translations?: Record<string, string>;
   featured_image_effective_url?: string | null;
   image_effective_url?: string | null;
   images_effective_urls?: string[];
@@ -326,7 +328,7 @@ export async function getCustomPageBySlug(
 
   const tr = pickI18n(allI18n, locale, defaultLocale);
   const [row] = await attachEffectiveMediaUrls([buildMerged(parent, tr)]);
-  return row ?? null;
+  return row ? { ...row, translations: Object.fromEntries(allI18n.map((item) => [item.locale, item.slug])) } : null;
 }
 
 // ---------- CREATE ------------------------------------------------------

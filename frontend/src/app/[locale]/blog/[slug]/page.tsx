@@ -1,6 +1,6 @@
 import React from 'react';
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import Banner from '@/layout/banner/Breadcrum';
 import { CMS_FALLBACK_CSS, downgradeH1ToH2, extractHtmlFromAny, safeStr, stripLeadingTitleHeading, titleFromSlug, excerpt } from '@/integrations/shared';
 import { normPath, absUrlJoin, localizePath } from '@/integrations/shared';
@@ -80,6 +80,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   // generateMetadata streaming BASLAMADAN once calistigi icin buradaki
   // notFound() gercek 404 dondurur.
   if (!page) notFound();
+  // Yazı başka dildeki kısa adıyla istenirse kendi adresine gider. Aksi halde aynı metin iki adreste açılır.
+  if (page.slug && page.slug !== slug) permanentRedirect(`/${locale}/blog/${encodeURIComponent(page.slug)}`);
 
   const base = await buildMetadataFromSeo(seo, { locale, pathname });
 
@@ -99,10 +101,16 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     (Array.isArray((page as any)?.images) ? safeStr((page as any).images[0]) : '');
 
   const baseUrl = base.metadataBase?.toString() || '';
+  // Her dilin kısa adı farklıdır. Çevirisi olmayan dil için bağlantı verilmez.
+  const languages: Record<string, string> = Object.fromEntries(Object.entries(page.translations ?? { [locale]: slug })
+    .map(([lang, name]) => [lang, absUrlJoin(baseUrl, `/${lang}/blog/${encodeURIComponent(name)}`)]));
+  if (languages.tr) languages['x-default'] = languages.tr;
   const imageAbs = imageRaw ? absUrlJoin(baseUrl, imageRaw) : '';
 
   return {
     ...base,
+    // Çevirisi olmayan yazı bu dilde de açılır, ama aramada yalnız yazıldığı dildeki adresiyle yer alır.
+    alternates: { canonical: languages[locale] ?? languages[page.locale_resolved ?? ''] ?? base.alternates?.canonical, languages },
     title: pageTitle,
     ...(pageDescription ? { description: pageDescription } : {}),
     openGraph: {

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { sql, type SQL } from 'drizzle-orm';
 import { db } from '@/db/client';
 import { listApprovedConsultants } from '@/modules/consultants/repository';
+import { splitTags as splitArticleTags, unpackHtml, utcIso } from '@/modules/blogEditor/rules';
 
 /**
  * B — İÇERİK KAYNAĞI (dış tüketici: Tanitio, "Content Source API v1.1").
@@ -64,6 +65,8 @@ const SIGN_TR: Record<string, string> = {
   leo: 'Aslan', virgo: 'Başak', libra: 'Terazi', scorpio: 'Akrep',
   sagittarius: 'Yay', capricorn: 'Oğlak', aquarius: 'Kova', pisces: 'Balık',
 };
+// Danışman adı olmayan yazının sitede görünen imzası.
+const EDITORIAL_AUTHOR = 'GoldMoodAstro Editoryal Ekibi';
 const PERIOD_TR: Record<string, string> = {
   daily: 'Günlük', weekly: 'Haftalık', monthly: 'Aylık', transit: 'Transit',
 };
@@ -89,29 +92,43 @@ async function fetchBlog({ locale, limit, offset, q }: FetchOpts): Promise<Fetch
   const r = rows(
     await db.execute(sql`
       SELECT cp.id, cp.featured_image, cp.created_at, cp.updated_at,
-             i.title, i.slug, i.summary, i.content, i.tags
+             i.title, i.slug, i.summary, i.content, i.tags, i.meta_title, i.meta_description,
+             i.featured_image_alt, u.full_name AS author_name
       FROM custom_pages cp
       JOIN custom_pages_i18n i ON i.custom_page_id = cp.id AND i.locale = ${locale}
+      LEFT JOIN consultants c ON c.id = cp.author_consultant_id
+      LEFT JOIN users u ON u.id = c.user_id
       WHERE cp.module_key = 'blog' AND cp.is_published = 1 ${search}
       ORDER BY cp.display_order DESC, cp.created_at DESC
       LIMIT ${limit} OFFSET ${offset}
     `),
   );
-  const items = r.map((p: any) => ({
-    id: `blog:${p.id}`,
-    type: 'blog',
-    category: 'blog',
-    title: p.title,
-    slug: p.slug,
-    url: `${base}/${locale}/blog/${p.slug}`,
-    excerpt: excerptOf(p.summary || p.content),
-    body: p.content ?? null,
-    image_url: absUrl(p.featured_image),
-    locale,
-    published_at: p.created_at,
-    updated_at: p.updated_at,
-    tags: splitTags(p.tags),
-  }));
+  const items = r.map((p: any) => {
+    const html = unpackHtml(p.content);
+    const tags = splitArticleTags(p.tags);
+    return {
+      // Çeviriler aynı kayıtta durur; kimlik dile göre ayrılır, grup ortaktır.
+      id: locale === 'tr' ? `blog:${p.id}` : `blog:${p.id}:${locale}`,
+      type: 'blog',
+      category: tags[0] ?? 'blog',
+      title: p.title,
+      slug: p.slug,
+      url: `${base}/${locale}/blog/${p.slug}`,
+      excerpt: excerptOf(p.summary || html.replace(/<[^>]*>/g, ' ')),
+      content_html: html || null,
+      body: html || null,
+      seo_title: p.meta_title || p.title,
+      seo_description: p.meta_description || p.summary || null,
+      author: p.author_name || EDITORIAL_AUTHOR,
+      image_url: absUrl(p.featured_image),
+      image_alt: p.featured_image_alt || null,
+      locale,
+      translation_group_id: p.id,
+      published_at: utcIso(p.created_at),
+      updated_at: utcIso(p.updated_at),
+      tags,
+    };
+  });
   return { items, total };
 }
 

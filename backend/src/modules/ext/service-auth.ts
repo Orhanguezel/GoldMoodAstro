@@ -28,7 +28,7 @@ function extractKey(req: FastifyRequest): string | null {
 }
 
 // Sabit-zaman karşılaştırma. Girişleri sha256'la → uzunluk sızıntısını da engeller.
-function safeEqual(a: string, b: string): boolean {
+export function safeEqual(a: string, b: string): boolean {
   const ha = createHash('sha256').update(a).digest();
   const hb = createHash('sha256').update(b).digest();
   return timingSafeEqual(ha, hb);

@@ -5,6 +5,7 @@ import { registerSharedPublic, registerSharedAdmin } from './routes/shared';
 import { registerGoldmoodPublic, registerGoldmoodAdmin } from './routes/goldmood';
 import { requireServiceToken } from './modules/ext/service-auth';
 import { registerExtApi } from './modules/ext/routes';
+import { registerBlogEditor } from './modules/blogEditor/routes';
 
 export async function registerAllRoutes(app: FastifyInstance) {
   await app.register(async (api) => {
@@ -21,6 +22,9 @@ export async function registerAllRoutes(app: FastifyInstance) {
       extApi.addHook('onRequest', requireServiceToken);
       await registerExtApi(extApi);
     }, { prefix: '/ext' });
+
+    // Tanitio panelinden taslak, onay ve zamanlama. Kendi jetonu vardır, EXT_API_KEY ile yazılamaz.
+    await api.register(registerBlogEditor, { prefix: '/content-source' });
 
     await registerSharedPublic(api);
     await registerGoldmoodPublic(api);

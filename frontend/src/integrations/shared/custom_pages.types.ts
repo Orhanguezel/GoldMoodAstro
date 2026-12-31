@@ -100,6 +100,8 @@ export interface ApiCustomPage {
   tags: string | null;
 
   locale_resolved: string | null;
+  /** Dil → kısa ad (yalnız tek sayfa yanıtında). */
+  translations?: Record<string, string>;
 
   featured_image_effective_url?: string | null;
   image_effective_url?: string | null;
@@ -150,6 +152,8 @@ export interface CustomPageDto {
   tags: string[];
 
   locale_resolved: string | null;
+  /** Dil → kısa ad (yalnız tek sayfa yanıtında). */
+  translations?: Record<string, string>;
 
   featured_image_effective_url?: string | null;
   image_effective_url?: string | null;
@@ -290,6 +294,7 @@ export const normalizeCustomPage = (api: ApiCustomPage): CustomPageDto => {
     tags: tagsArray,
 
     locale_resolved: api.locale_resolved ?? null,
+    translations: api.translations,
 
     featured_image_effective_url: (api as any).featured_image_effective_url ?? null,
     image_effective_url: (api as any).image_effective_url ?? null,
