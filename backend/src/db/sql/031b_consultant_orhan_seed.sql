@@ -21,12 +21,13 @@ INSERT INTO user_roles (id, user_id, role) VALUES
 ('aaaaaaaa-0000-4000-8000-000000000108','10000000-0000-4000-8000-0000000000c1','consultant')
 ON DUPLICATE KEY UPDATE role = VALUES(role);
 
+-- Yer tutucu profil: gerçek danışman değil, pasif kurulur (is_hidden=1).
 -- 3) Consultants kaydı — zengin profil, canlı görüşme YOK (is_available=0)
 INSERT INTO consultants (
   id, user_id, slug,
   bio, expertise, languages, meeting_platforms, social_links,
   session_price, session_duration, supports_video, video_session_price,
-  currency, approval_status, is_available, rating_avg, rating_count, total_sessions
+  currency, approval_status, is_hidden, is_available, rating_avg, rating_count, total_sessions
 ) VALUES
 (
   '20000000-0000-4000-8000-000000000008',
@@ -38,7 +39,7 @@ INSERT INTO consultants (
   '["chat"]',
   '{"website":"https://www.goldmoodastro.com","instagram":"https://instagram.com/orhanguzelastro","linkedin":"https://linkedin.com/in/orhan-guzel-astrology"}',
   0.00, 30, 0, 0.00,
-  'TRY', 'approved', 0, 5.00, 18, 0
+  'TRY', 'approved', 1, 0, 5.00, 18, 0
 )
 ON DUPLICATE KEY UPDATE
   slug = VALUES(slug),
@@ -48,6 +49,7 @@ ON DUPLICATE KEY UPDATE
   meeting_platforms = VALUES(meeting_platforms),
   social_links = VALUES(social_links),
   session_price = VALUES(session_price),
+  is_hidden = VALUES(is_hidden),
   is_available = VALUES(is_available),
   rating_avg = VALUES(rating_avg),
   rating_count = VALUES(rating_count);

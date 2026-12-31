@@ -303,10 +303,14 @@ export async function getConsultantById(idOrSlug: string, locale?: string | null
   return row ?? null;
 }
 
+/** Pasif (is_hidden) danışman onaylı olsa da profil, hizmet ve takvim uçlarında açılmaz. */
+export function isPubliclyVisible(row: { approval_status: string | null; is_hidden: number | null }) {
+  return row.approval_status === 'approved' && Number(row.is_hidden ?? 0) !== 1;
+}
+
 export async function getApprovedConsultantById(id: string, locale?: string | null, userId?: string | null) {
   const row = await getConsultantById(id, locale, userId);
-  if (!row || row.approval_status !== 'approved') return null;
-  return row;
+  return row && isPubliclyVisible(row) ? row : null;
 }
 
 export async function getConsultantSlots(id: string, date: string, locale?: string | null) {
