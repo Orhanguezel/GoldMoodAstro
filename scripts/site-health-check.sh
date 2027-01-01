@@ -11,7 +11,9 @@
 #
 # Lokal: bash scripts/site-health-check.sh
 # =============================================================================
+export LC_ALL=C
 set -uo pipefail
+script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd) || exit 1
 
 BASE="${HEALTH_BASE_URL:-https://goldmoodastro.com}"
 RETRY_WAIT="${HEALTH_RETRY_WAIT:-45}"
@@ -35,10 +37,19 @@ check_code() { # url  expected_final_code  label
 
 check_content() { # url  min_bytes  label
   local url="$1" min="$2" label="$3"
-  local body len err
-  body=$(curl -s --max-time 25 -H "Cache-Control: no-cache" "$(bust "$url")")
+  local body len err response code
+  if ! response=$(curl -sS -L --max-time 25 -H "Cache-Control: no-cache" -w '%{http_code}' "$(bust "$url")"); then
+    echo "FAIL [$label] request failed"; fails=$((fails+1)); return
+  fi
+  code=${response: -3}
+  body=${response%???}
   len=${#body}
-  err=$(printf '%s' "$body" | grep -oiE "Application error|Internal Server Error|something went wrong|__next_error__|This page could not be found" | head -1)
+  if [ "$code" != 200 ]; then
+    echo "FAIL [$label] HTTP $code"; fails=$((fails+1)); return
+  fi
+  if ! err=$(printf '%s' "$body" | python3 "$script_dir/site-health-content.py"); then
+    echo "FAIL [$label] HTML parser failed"; fails=$((fails+1)); return
+  fi
   if [ -n "$err" ]; then
     echo "FAIL [$label] ${url} -> icerik hatasi: ${err}"; fails=$((fails+1))
   elif [ "$len" -lt "$min" ]; then
@@ -79,7 +90,9 @@ run_all() {
     code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 15 "${BASE}${a}")
     [ "$code" != "200" ] && { echo "FAIL [chunk] ${a} -> ${code}"; broken=$((broken+1)); }
   done
-  if [ "$broken" -gt 0 ]; then
+  if [ "${#assets[@]}" -eq 0 ]; then
+    echo "FAIL [chunks] no static assets found"; fails=$((fails+1))
+  elif [ "$broken" -gt 0 ]; then
     echo "FAIL [chunks] ${broken}/${#assets[@]} static asset kirik (ChunkLoadError riski)"; fails=$((fails+1))
   else
     echo "ok   [chunks] ${#assets[@]}/${#assets[@]} static asset yukleniyor"

@@ -1,6 +1,11 @@
 {
   "adimlar": [
     {
+      "ad": "Canlı site denetimi regresyon testleri",
+      "araclar": ["python3"],
+      "komut": "bash -n scripts/site-health-check.sh && python3 scripts/test-site-health.py"
+    },
+    {
       "ad": "Sunucu derlemesi",
       "komut": "cd backend && bun run build"
     },
