@@ -1,6 +1,15 @@
 {
   "adimlar": [
     {
+      "ad": "Canlı site sağlık kontrolü",
+      "komut": "bash scripts/site-health-check.sh",
+      "araclar": [
+        "curl",
+        "python3"
+      ],
+      "periodMinutes": 20
+    },
+    {
       "ad": "Canlı site denetimi regresyon testleri",
       "araclar": ["python3"],
       "komut": "bash -n scripts/site-health-check.sh && python3 scripts/test-site-health.py"
